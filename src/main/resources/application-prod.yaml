@@ -1,0 +1,12 @@
+spring:
+  application:
+    name:
+      bestioles
+server:
+  port:
+    8081
+bestioles:
+  refuge:
+    nom: Refuge des Bestioles
+    capacite-max: 30
+    email-contact: contact-prod@refuge-bestioles.fr

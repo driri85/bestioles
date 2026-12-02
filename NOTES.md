@@ -239,3 +239,108 @@ nom du bean: smsNotifier
 2. variable
 3. profile actif
 4. application.yaml
+
+6:
+    prédiction : crash => String != int
+
+***************************
+APPLICATION FAILED TO START
+***************************
+
+Description:
+
+Failed to bind properties under 'bestioles.refuge.capacite-max' to int:
+
+    Property: bestioles.refuge.capacite-max
+    Value: "trente"
+    Origin: class path resource [application.yaml] - 11:19
+    Reason: failed to convert java.lang.String to @jakarta.validation.constraints.Min @jakarta.validation.constraints.Max int (caused by java.lang.NumberFormatException: For input string: "trente")
+
+Action:
+
+Update your application's configuration
+
+7: >>> Refuge (dev) : 5 places
+
+8: 
+prediction:
+adoptionService
+dependencies
+0	"emailNotifier"
+1	"clock"
+
+rappelService
+dependencies
+0	"smsNotifier"
+
+alerteService
+dependencies
+0	"consoleNotifier"
+1	"smsNotifier"
+
+9:
+
+dev:
+    adoptionService
+    dependencies
+    0	"consoleNotifier"
+    1	"clock"
+    
+    rappelService
+    dependencies
+    0	"smsNotifier"
+    
+    alerteService
+    dependencies
+    0	"consoleNotifier"
+    1	"smsNotifier"
+prod:
+    adoptionService
+    dependencies
+    0	"emailNotifier"
+    1	"clock"
+    
+    rappelService
+    dependencies
+    0	"smsNotifier"
+    
+    alerteService
+    dependencies
+    0	"emailNotifier"
+    1	"smsNotifier"
+
+10:
+adoptionService
+dependencies
+0	"consoleNotifier"
+1	"clock"
+
+alerteService
+dependencies
+0	"consoleNotifier"
+1	"smsNotifier"
+
+11:  prediction: crash: emailcontact n'est pas défini
+
+***************************
+APPLICATION FAILED TO START
+***************************
+
+Description:
+
+Binding to target org.sebsy.bestioles.config.RefugeProperties failed:
+
+    Property: bestio>>> Refuge des Bestioles : 30 placesles.refuge.emailContact
+    Value: ""
+    Origin: class path resource [application-prod.yaml] from bestioles-0.0.1-SNAPSHOT.jar - 12:19
+    Reason: ne doit pas être vide
+
+
+Action:
+
+Update your application's configuration
+
+
+```shell
+>>> Refuge des Bestioles : 30 places
+```

@@ -3,10 +3,12 @@ package org.sebsy.bestioles.notif;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Primary;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 @Component
 @Primary
+@Profile("!dev")
 public class EmailNotifier implements Notifier {
     private static final Logger log = LoggerFactory.getLogger(EmailNotifier.class);
 

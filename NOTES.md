@@ -148,3 +148,59 @@ sans @Primary, Spring ne peut pas choisir, il renvoie donc une erreur
 dependencies
 0	"emailNotifier"
 1	"clock"
+
+
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
+
+le jer ne se produit pas car il tests si l'application fonctionne avant de créer le jar
+
+rappelService
+dependencies
+0	"smsNotifier"
+
+alerteService
+dependencies
+0	"emailNotifier"
+1	"smsNotifier"
+
+***************************
+APPLICATION FAILED TO START
+***************************
+
+Description:
+
+The dependencies of some of the beans in the application context form a cycle:
+
+┌─────┐
+|  chenil defined in file [/home/adrien/Nextcloud/Adrien/SDV/M1/Java/bestioles/target/classes/org/sebsy/bestioles/cycle/Chenil.class]
+↑     ↓
+|  soigneur defined in file [/home/adrien/Nextcloud/Adrien/SDV/M1/Java/bestioles/target/classes/org/sebsy/bestioles/cycle/Soigneur.class]
+└─────┘
+
+
+Action:
+
+Relying upon circular references is discouraged and they are prohibited by default. Update your application to remove the dependency cycle between beans. As a last resort, it may be possible to break the cycle automatically by setting spring.main.allow-circular-references to true.
+
+```shell
+./mvnw spring-boot:run -Dspring-boot.run.arguments="--server.port=8081 --spring.main.allow-circular-references=true"
+```
+
+Action:
+
+Despite circular references being allowed, the dependency cycle between beans could not be broken. Update your application to remove the dependency cycle.
+
+
+chenil
+dependencies
+0	"soigneur"
+1	"registre"
+
+soigneur
+dependencies
+0	"registre"
+
+registre
+dependencies	[]
+
+nom du bean: smsNotifier

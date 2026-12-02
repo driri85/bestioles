@@ -91,3 +91,25 @@ Main-class lance le projet, et start-class lance BestiolesApplication
 2026-12-02T11:57:33.665+01:00  INFO 38941 --- [bestioles] [           main] o.sebsy.bestioles.BestiolesApplication   : Started BestiolesApplication in 3.463 seconds (process running for 3.888)
 
 Salut, Adrien !⏎ 
+
+
+Pour aller plus loin:
+
+package org.springframework.web.bind.annotation does not exist
+le Hello Controller ne peut pas fonctionnner sans
+
+.   ____          _            __ _ _
+/\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+\\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+'  |____| .__|_| |_|_| |_\__, | / / / /
+=========|_|==============|___/=/_/_/_/
+
+:: Spring Boot ::                (v4.2.0)
+
+2026-12-02T12:10:52.456+01:00  INFO 44470 --- [bestioles] [           main] o.sebsy.bestioles.BestiolesApplication   : Starting BestiolesApplication v0.0.1-SNAPSHOT using Java 27.0.1.1 with PID 44470 (/home/adrien/Nextcloud/Adrien/SDV/M1/Java/bestioles/target/bestioles-0.0.1-SNAPSHOT.jar started by adrien in /home/adrien/Nextcloud/Adrien/SDV/M1/Java/bestioles)
+2026-12-02T12:10:52.459+01:00  INFO 44470 --- [bestioles] [           main] o.sebsy.bestioles.BestiolesApplication   : No active profile set, falling back to 1 default profile: "default"
+2026-12-02T12:10:53.348+01:00  INFO 44470 --- [bestioles] [           main] o.sebsy.bestioles.BestiolesApplication   : Started BestiolesApplication in 1.175 seconds (process running for 1.481)
+
+
+--server.port est utilisé mais jamais lancé, dans aucune erreur par ça

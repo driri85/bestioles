@@ -8,5 +8,4 @@ server:
 bestioles:
   refuge:
     nom: Refuge des Bestioles
-    capacite-max: 30
     email-contact: contact@refuge-bestioles.fr

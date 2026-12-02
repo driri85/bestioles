@@ -344,3 +344,20 @@ Update your application's configuration
 ```shell
 >>> Refuge des Bestioles : 30 places
 ```
+
+Pour aller plus loin TP-03
+
+{
+"name": "bestioles.refuge.capacite-max",
+"type": "java.lang.Integer",
+"sourceType": "org.sebsy.bestioles.config.RefugeProperties",
+"defaultValue": 0
+},
+
+
+{
+"name": "bestioles.refuge.capacite-max",
+"type": "java.lang.Integer",
+"sourceType": "org.sebsy.bestioles.config.RefugeProperties",
+"defaultValue": 0
+},

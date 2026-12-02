@@ -204,3 +204,38 @@ registre
 dependencies	[]
 
 nom du bean: smsNotifier
+
+
+# TP 03
+
+1:?
+
+4:
+```shell
+2026-12-02T16:18:13.575+01:00  INFO 101161 --- [bestioles] [  restartedMain] o.sebsy.bestioles.BestiolesApplication   : Started BestiolesApplication in 1.508 seconds (process running for 1.761)
+    >>> Refuge des Bestioles : 30 places
+```
+5: 0 est inférieur a 1 : donc crash
+```shell
+ Property: bestioles.refuge.capaciteMax
+    Value: "0"
+    Origin: class path resource [application.yaml] - 16:19
+    Reason: doit être supérieur ou égal à 1
+```
+
+7: on ne veux pas exposer au public comment l'application fonctionne.
+
+12: 
+    | # | Lancement | Prédiction | Obtenu |
+    | - | --------- | ---------- | ------ |
+    | 1 | `java -jar target/bestioles-0.0.1-SNAPSHOT.jar` | Refuge des Bestioles : 30 places | Refuge des Bestioles : 30 places |
+    | 2 | idem, `--spring.profiles.active=dev` | Refuge (dev) : 12 places | Refuge (dev) : 12 places |
+    | 3 | idem 2, avec la variable `BESTIOLES_REFUGE_CAPACITEMAX=12` | Refuge (dev) : 12 places | Refuge (dev) : 5 places |
+    | 4 | idem 2, `--bestioles.refuge.capacite-max=7` en plus | Refuge (dev) : 7 places | Refuge (dev) : 7 places |
+    | 5 | idem 2, avec la variable à 12 **et** l'argument à 7 | Refuge (dev) : 7 places | Refuge (dev) : 7 places |
+
+13: ordre
+1. argument
+2. variable
+3. profile actif
+4. application.yaml

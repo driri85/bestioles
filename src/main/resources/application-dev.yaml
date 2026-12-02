@@ -1,0 +1,17 @@
+spring:
+  application:
+    name:
+      bestioles
+server:
+  port:
+    8081
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,beans
+bestioles:
+  refuge:
+    nom: Refuge (dev)
+    capacite-max: 5
+    email-contact: contact@refuge-bestioles.fr

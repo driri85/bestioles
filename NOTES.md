@@ -1,3 +1,5 @@
+# TP 01
+
 <dependencies>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -91,3 +93,58 @@ Main-class lance le projet, et start-class lance BestiolesApplication
 2026-12-02T11:57:33.665+01:00  INFO 38941 --- [bestioles] [           main] o.sebsy.bestioles.BestiolesApplication   : Started BestiolesApplication in 3.463 seconds (process running for 3.888)
 
 Salut, Adrien !⏎ 
+
+
+# TP 02
+
+***************************
+APPLICATION FAILED TO START
+***************************
+
+Description:
+
+Parameter 1 of constructor in org.sebsy.bestioles.service.AdoptionService required a bean of type 'java.time.Clock' that could not be found.
+
+
+Action:
+
+Consider defining a bean of type 'java.time.Clock' in your configuration.
+
+adoptionService
+dependencies
+0	"emailNotifier"
+1	"clock"
+type	"org.sebsy.bestioles.service.AdoptionService"
+
+clock
+dependencies
+0	"horlogeConfig"
+type	"java.time.Clock$SystemClock"
+
+***************************
+APPLICATION FAILED TO START
+***************************
+
+Description:
+
+Parameter 0 of constructor in org.sebsy.bestioles.service.AdoptionService required a single bean, but 2 were found:
+- emailNotifier: defined in file [/home/adrien/Nextcloud/Adrien/SDV/M1/Java/bestioles/target/classes/org/sebsy/bestioles/notif/EmailNotifier.class]
+- smsNotifier: defined in file [/home/adrien/Nextcloud/Adrien/SDV/M1/Java/bestioles/target/classes/org/sebsy/bestioles/notif/SmsNotifier.class]
+
+This may be due to missing parameter name information
+
+Action:
+
+Consider marking one of the beans as @Primary, updating the consumer to accept multiple beans, or using @Qualifier to identify the bean that should be consumed
+
+Ensure that your compiler is configured to use the '-parameters' flag.
+You may need to update both your build tool settings as well as your IDE.
+(See https://github.com/spring-projects/spring-framework/wiki/Spring-Framework-6.1-Release-Notes#parameter-name-retention)
+
+sans @Primary, Spring ne peut pas choisir, il renvoie donc une erreur
+
+2026-12-02T15:23:10.601+01:00  INFO 87733 --- [bestioles] [  restartedMain] o.sebsy.bestioles.BestiolesApplication   : Started BestiolesApplication in 1.336 seconds (process running for 1.587)
+
+dependencies
+0	"emailNotifier"
+1	"clock"

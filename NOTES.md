@@ -361,3 +361,29 @@ Pour aller plus loin TP-03
 "sourceType": "org.sebsy.bestioles.config.RefugeProperties",
 "defaultValue": 0
 },
+
+# TP 04
+
+4:
+color      VARCHAR(50) NULL,
+age       INT          NULL,
+
+pas d'entité: person_animals & person_role : tables de jointures
+
+5: prédiction : l'application se lance normalement
+
+2026-12-03T11:16:39.318+01:00  INFO 16964 --- [bestioles] [  restartedMain] .s.b.d.c.l.DockerComposeLifecycleManager : Using Docker Compose file /home/adrien/Nextcloud/Adrien/SDV/M1/Java/bestioles/docker-compose.yml
+2026-12-03T11:16:39.861+01:00  INFO 16964 --- [bestioles] [  restartedMain] .s.b.d.c.l.DockerComposeLifecycleManager : There are already Docker Compose services running, skipping startup
+2026-12-03T11:16:41.916+01:00  INFO 16964 --- [bestioles] [  restartedMain] org.flywaydb.core.FlywayExecutor         : Database: jdbc:mariadb://127.0.0.1:32770/bestioles?user=bestioles&password=******** (MariaDB 12.3)
+2026-12-03T11:16:43.835+01:00  INFO 16964 --- [bestioles] [  restartedMain] o.sebsy.bestioles.BestiolesApplication   : Started BestiolesApplication in 5.054 seconds (process running for 5.602)
+
+7:
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  9.916 s
+[INFO] Finished at: 2026-12-03T11:46:51+01:00
+[INFO] ------------------------------------------------------------------------
+
+8:  Schema validation: missing column [couleur] in table [animal]

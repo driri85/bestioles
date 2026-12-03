@@ -452,3 +452,8 @@ public class Animale
 la table Animale n'existe pas pour JPA, l'app crash
 
 
+## Pour aller plus Loin:
+
+prédiction: l'app ne crash pas car c'est un lien unidirectionnel
+
+validate compare seulement, il ne regarde pas les données

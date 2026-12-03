@@ -387,3 +387,68 @@ pas d'entité: person_animals & person_role : tables de jointures
 [INFO] ------------------------------------------------------------------------
 
 8:  Schema validation: missing column [couleur] in table [animal]
+## Approfondissement
+9:
+FlywayExecutor         : Database: jdbc:mariadb://127.0.0.1:32770/bestioles?user=bestioles&password=******** (MariaDB 12.3)
+
+FlywayExecutor         : Database: jdbc:mariadb://127.0.0.1:32770/bestioles?user=bestioles&password=******** (MariaDB 12.3)
+
+❯ docker compose port mariadb 3306
+0.0.0.0:32770
+
+écrire le port dans application.yaml ne serta rien car le port de sortie est fix (32770)
+
+10:
+❯ docker compose exec mariadb mariadb -ubestioles -pbestioles bestioles \
+-e "select version, description, checksum, installed_on, success from flyway_schema_history"
+
++---------+-------------+------------+---------------------+---------+
+| version | description | checksum   | installed_on        | success |
++---------+-------------+------------+---------------------+---------+
+| 1       | schema      |  798508587 | 2026-12-03 10:15:14 |       1 |
+| 2       | donnees     | 1985602614 | 2026-12-03 10:15:14 |       1 |
++---------+-------------+------------+---------------------+---------+
+
+l'écart s'explique car la date et l'heure de "installed on" est la date de création de la base de donnée.
+
+11:
+2026-12-03T12:02:53.727+01:00  INFO 40150 --- [bestioles] [  restartedMain] org.hibernate.orm.core                   : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+Hibernate: alter table if exists animal add column couleur varchar(255)
+Hibernate: alter table if exists animal modify column name varchar(255)
+Hibernate: alter table if exists person modify column firstname varchar(255)
+Hibernate: alter table if exists person modify column lastname varchar(255)
+Hibernate: alter table if exists person modify column login varchar(255)
+Hibernate: alter table if exists person modify column mdp varchar(255)
+Hibernate: alter table if exists role modify column label varchar(255) not null
+
+❯ docker compose exec mariadb mariadb -ubestioles -pbestioles bestioles \
+-e "show columns from animal; select id, name, color, couleur from animal limit 3"
+
++------------+--------------+------+-----+---------+----------------+
+| Field      | Type         | Null | Key | Default | Extra          |
++------------+--------------+------+-----+---------+----------------+
+| id         | int(11)      | NO   | PRI | NULL    | auto_increment |
+| name       | varchar(255) | YES  |     | NULL    |                |
+| sex        | varchar(1)   | NO   |     | NULL    |                |
+| color      | varchar(50)  | YES  |     | NULL    |                |
+| species_id | int(11)      | NO   | MUL | NULL    |                |
+| couleur    | varchar(255) | YES  |     | NULL    |                |
++------------+--------------+------+-----+---------+----------------+
++----+---------+-------+---------+
+| id | name    | color | couleur |
++----+---------+-------+---------+
+|  1 | Rex     | Fauve | NULL    |
+|  2 | Mia     | Noir  | NULL    |
+|  3 | Caramel | Roux  | NULL    |
++----+---------+-------+---------+
+
+depuis que le nom de la collone a changé, une nouvelle a été crée, toutes les informations de l'ancienne collone ne sont plus lu, les nouvelles modification seront mise sur la nouvelle collone.
+
+12:
+2026-12-03T12:09:32.021+01:00 ERROR 43787 --- [bestioles] [  restartedMain] j.LocalContainerEntityManagerFactoryBean : Failed to initialize JPA EntityManagerFactory: Unable to build Hibernate SessionFactory  [persistence unit: default] ; nested exception is org.hibernate.tool.schema.spi.SchemaManagementException: Schema validation: missing table [animale]
+
+public class Animale
+
+la table Animale n'existe pas pour JPA, l'app crash
+
+

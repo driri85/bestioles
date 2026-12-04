@@ -18,7 +18,7 @@ public class ExperiencesTransactions {
         this.animalRepository = animalRepository;
     }
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void retirerEmployePuisEchouer() throws Exception {
         roleRepository.deleteByLabel("ROLE_EMPLOYE");
         throw new Exception("contrôle échoué");

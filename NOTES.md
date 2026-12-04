@@ -800,3 +800,20 @@ Caused by: jakarta.persistence.TransactionRequiredException: No active transacti
 ```
 
 Le fragment n'ouvre pas de transaction lui-même : un `UPDATE` en masse par l'`EntityManager` en exige une, que le service doit fournir.
+
+## Pour aller plus loin tp 07:
+
+
+8 (reprise de l'expérience `retirerEmployePuisEchouer()`) :
+
+Pour rendre l'étape entièrement annulable sans changer le type de l'exception, l'annotation devient `@Transactional(rollbackFor = Exception.class)` : par défaut, Spring n'annule que sur `RuntimeException` et `Error`, et une `Exception` contrôlée provoquait un commit. Relancé sur une base neuve (`docker compose down -v`, profil `transactions`) :
+
+```shell
+=== count 3 (avant tout) [Role{id=3, label='ROLE_ADMIN'}, Role{id=1, label='ROLE_EMPLOYE'}, Role{id=2, label='ROLE_USER'}]
+=== count 2 (après deleteByLabel(ROLE_ADMIN) direct, sans transaction) [Role{id=1, label='ROLE_EMPLOYE'}, Role{id=2, label='ROLE_USER'}]
+>>> retirerEmployePuisEchouer()
+  exception Exception : contrôle échoué
+=== count 2 (après retirerEmployePuisEchouer()) [Role{id=1, label='ROLE_EMPLOYE'}, Role{id=2, label='ROLE_USER'}]
+```
+
+`ROLE_EMPLOYE` est toujours là après l'exception : la suppression est annulée, alors qu'avant le changement le `count` tombait à 1.

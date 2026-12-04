@@ -551,3 +551,90 @@ findByLatinNameContainingIgnoreCase("%") = 0
 À l'étape 4, la valeur est 3 et non 2 parce que la méthode rend un Slice. Un Slice n'a pas de total, donc Spring Data ne lance pas de count. Il doit pourtant renseigner hasNext(). Il demande
 donc à la base une ligne de plus que la taille de page, soit 2 + 1 = 3. S'il en revient 3, il garde les 2 premières pour le contenu et la troisième sert seulement de témoin : hasNext() == true.
 S'il en revient 2 ou moins, il n'y a pas de suite.
+
+
+## Approfondissement
+
+7:
+
+```shell
+Hibernate: select p1_0.firstname,p1_0.lastname from person p1_0 where p1_0.active=true
+  >>> findByActiveTrue() = [Henri Lamarque, Lea Martin, Karim Benali, Sofia Rossi]
+```
+Colonnes lues : seulement firstname et lastname. Les colonnes id, age, login, mdp et active ne sont plus lues, alors que la version qui rendait des entités les ramenait toutes. active n'apparaît que dans le where.
+
+8:
+```shell
+Hibernate: select s1_0.common_name,count(a1_0.id) from animal a1_0 join species s1_0 on s1_0.id=a1_0.species_id group by s1_0.common_name order by count(a1_0.id) desc
+
+ >>> compterParEspece() = [ParEspece[espece=Chat, nombre=3], ParEspece[espece=Chien, nombre=2], ParEspece[espece=Lapin, nombre=2]]
+```
+count(a) est devenu count(a1_0.id). En JPQL, a désigne une entité, pas une colonne, et SQL ne sait pas compter une entité. Hibernate la remplace donc par sa clé primaire, a1_0.id.
+
+9:
+
+Ordre des ex æquo dans compterParEspece() : avec seulement `order by count(a) desc`, la requête ne garantit RIEN sur l'ordre de deux espèces qui ont le même nombre d'animaux (ici Chien et Lapin, 2 chacun). SQL ne promet un ordre que pour les clés citées dans `order by` ; entre ex æquo, la base renvoie les lignes dans l'ordre qui lui convient (plan d'exécution, index, version), qui peut changer sans que la requête change. L'ordre vu (Chien avant Lapin) était donc une coïncidence, pas une garantie.
+
+Correction : ajouter une clé de départage, `order by count(a) desc, a.species.commonName`.
+
+```shell
+Hibernate: select s1_0.common_name,count(a1_0.id) from animal a1_0 join species s1_0 on s1_0.id=a1_0.species_id group by s1_0.common_name order by count(a1_0.id) desc,s1_0.common_name
+
+ >>> compterParEspece() = [ParEspece[espece=Chat, nombre=3], ParEspece[espece=Chien, nombre=2], ParEspece[espece=Lapin, nombre=2]]
+```
+Désormais, à nombre égal, les espèces sont triées par nom croissant : l'ordre est total et toujours le même (Chien avant Lapin). La clé de départage doit être unique pour que l'ordre soit total ; commonName l'est ici car c'est aussi la clé du group by.
+
+10:
+Ça lève bien une LazyInitializationException. Voici ce qu'affiche le banc (étape 5 de DemoPages) :
+
+>>> étape 5 · findBySpeciesCommonName(Lapin) puis animal.getSpecies().getCommonName()
+Hibernate: select a1_0.id,a1_0.color,a1_0.name,a1_0.sex,a1_0.species_id from animal a1_0 join species s1_0 on s1_0.id=a1_0.species_id where s1_0.common_name=?
+lapins lus : 2
+exception : org.hibernate.LazyInitializationException : Could not initialize proxy [org.sebsy.bestioles.model.Species#3] - no session
+
+Ce qui se passe
+- Requête : la requête n'a lu que les deux lapins, Caramel et Pomme. La jointure sur species filtre sur common_name, mais le select ne prend aucune colonne de species, sauf la clé étrangère
+  species_id.
+- Proxy : Animal.species est @ManyToOne(fetch = LAZY). Hibernate a donc mis dans chaque animal un proxy Species#3 construit à partir de ce seul species_id, sans interroger la table species.
+- Session : getSpecies().getCommonName() demande à ce proxy de charger la ligne. La session fermée à la fin de l'appel du repository ne le permet plus, car il n'y a ni transaction ni
+  open-in-view dans un ApplicationRunner. D'où no session.
+- Boucle : l'exception tombe dès le premier lapin, donc aucun nom n'est affiché. Le try/catch entoure toute la boucle.
+- Ligne unique : il n'y a qu'une seule ligne Hibernate:, parce que le chargement du proxy n'a pas pu partir.
+
+Corrections possibles, non appliquées
+- @Query avec join fetch a.species : un seul SQL ramène les deux tables.
+- @EntityGraph(attributePaths = "species") : même effet sur la méthode dérivée.
+- Transaction : un @Transactional autour de la lecture et de l'affichage garde la session ouverte, au prix d'une requête de plus par espèce différente.
+- Projection : une interface ou un record qui ne lit que name et species.commonName.
+
+11:
+
+>>> étape 6 · findBySex(M) — @EntityGraph(species)
+Hibernate: select a1_0.id,a1_0.color,a1_0.name,a1_0.sex,a1_0.species_id,s1_0.id,s1_0.common_name,s1_0.latin_name from animal a1_0 join species s1_0 on s1_0.id=a1_0.species_id where a1_0.sex=?
+Rex -> Chien
+Caramel -> Lapin
+Oscar -> Chien
+Tigrou -> Chat
+
+Requêtes comptées : 1. Les 4 mâles sont lus, et leur espèce s'affiche sans exception, alors que la même lecture sans @EntityGraph échouait à l'étape 5.
+
+Ce qui fait la différence dans la liste des colonnes. Après a1_0.species_id viennent s1_0.id, s1_0.common_name, s1_0.latin_name. Ce sont les colonnes de species elles-mêmes. Hibernate les
+ramène et construit l'espèce déjà initialisée dans chaque animal, au lieu d'un proxy vide.
+
+Les requêtes de l'étape 5 et du TP 05 ont aussi une jointure sur species, mais leur select s'arrête à a1_0.species_id. Leur jointure ne servait qu'au where, et l'espèce restait un proxy <lazy>.
+
+Votre prémisse ne correspond pas à ce que j'ai sous les yeux. Je n'ai pas trouvé de SQL de l'étape 10 qui joigne species. Celui de findBySex(F, PageRequest.of(0, 2)), affiché plus haut dans
+cette conversation, ne contenait aucune jointure :
+select a1_0.id,a1_0.color,a1_0.name,a1_0.sex,a1_0.species_id from animal a1_0 where a1_0.sex=? limit ?
+Cette variante ne charge pas l'espèce non plus. La jointure sur species était dans l'étape 11, findBySpeciesCommonName avec un tri sur species.commonName, et il n'y avait là aussi aucune
+colonne de species dans le select. L'étape 10 de votre NOTES.md n'est peut-être pas celle que je vois, ou vous pensiez à la 11. Dites-moi laquelle, si c'est une autre.
+
+Les deux findBySex coexistent sans conflit : celle-ci n'a qu'un paramètre, l'autre en a deux (Pageable en plus) et n'a pas de @EntityGraph.
+
+12:
+
+Page, Slice ou List ?
+
+- Écran d'administration des personnes (« page 3 sur 12 ») : Page, car c'est le seul des trois qui connaît le total (getTotalPages()), et j'ai mesuré que ce total coûte une requête de plus, un `select count(...)` à côté du select avec `limit` (2 lignes `Hibernate:` à l'étape 1 de findByAgeLessThan(40, …), total=3, pages=2) ; ce coût est justifié puisque l'écran affiche le nombre de pages.
+- Fil d'animaux de l'application mobile (la suite se charge en bas) : Slice, car il suffit de savoir s'il y a une suite (hasNext()), sans total : j'ai mesuré qu'il n'y a pas de `count` (1 seule ligne `Hibernate:` à l'étape 4) et que Spring Data lit une ligne de plus que la page (`limit` lié à 3 pour une page de 2) pour répondre à hasNext().
+- Liste déroulante des espèces du formulaire d'ajout : List, car il n'y a que 3 espèces (Chat, Chien, Lapin), toutes nécessaires dans la liste, donc ni page, ni total, ni suite à calculer : une seule requête sans `limit` (comme `findAllOrderByCommonName()`, un `select` trié par nom, et `findAll(Pageable.unpaged())` n'ajoutait ni limit ni count à l'étape 9).

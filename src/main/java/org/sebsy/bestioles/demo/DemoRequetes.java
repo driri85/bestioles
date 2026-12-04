@@ -34,7 +34,8 @@ public class DemoRequetes implements ApplicationRunner {
 
         affiche("findByLastnameOrFirstname(Martin, Karim)", personRepository.findByLastnameOrFirstname("Martin", "Karim"));
         affiche("findByAgeGreaterThanEqual(30)", personRepository.findByAgeGreaterThanEqual(30));
-        affiche("findByActiveTrue()", personRepository.findByActiveTrue());
+        affiche("findByActiveTrue()", personRepository.findByActiveTrue().stream()
+                .map(n -> n.getFirstname() + " " + n.getLastname()).toList());
 
         Species chat = speciesRepository.findFirstByCommonName("Chat").orElseThrow();
         affiche("findBySpecies(" + chat + ")", animalRepository.findBySpecies(chat));
@@ -57,6 +58,7 @@ public class DemoRequetes implements ApplicationRunner {
         affiche("findSansProprietaire()", animalRepository.findSansProprietaire());
         affiche("aUnProprietaire(Mia)", animalRepository.aUnProprietaire(mia));
         affiche("aUnProprietaire(Caramel)", animalRepository.aUnProprietaire(animalRepository.findById(3).orElseThrow()));
+        affiche("compterParEspece()", animalRepository.compterParEspece());
         affiche("findByLastname(String lastName)",personRepository.findByLastname("Martin"));
     }
 

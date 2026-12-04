@@ -72,6 +72,31 @@ public class DemoPages implements ApplicationRunner {
                 + " · hasNext=" + chats.hasNext());
         System.out.println("---------------------------------------------------------------");
 
+        // Les lapins (version List du TP 05) : nom de chaque animal et nom commun de son espèce
+        repere("findBySpeciesCommonName(Lapin) puis animal.getSpecies().getCommonName()");
+        List<Animal> lapins = animalRepository.findBySpeciesCommonName("Lapin");
+        System.out.println("    lapins lus : " + lapins.size());
+        try {
+            for (Animal a : lapins) {
+                System.out.println("    " + a.getName() + " -> " + a.getSpecies().getCommonName());
+            }
+        } catch (Exception e) {
+            System.out.println("    exception : " + e.getClass().getName() + " : " + e.getMessage());
+        }
+        System.out.println("---------------------------------------------------------------");
+
+        // Les mâles avec leur espèce chargée par @EntityGraph : une seule requête attendue
+        repere("findBySex(M) — @EntityGraph(species)");
+        List<Animal> males = animalRepository.findBySex(Sex.M);
+        try {
+            for (Animal a : males) {
+                System.out.println("    " + a.getName() + " -> " + a.getSpecies().getCommonName());
+            }
+        } catch (Exception e) {
+            System.out.println("    exception : " + e.getClass().getName() + " : " + e.getMessage());
+        }
+        System.out.println("---------------------------------------------------------------");
+
         System.out.println(">>> fin");
     }
 

@@ -2,6 +2,9 @@ spring:
   application:
     name:
       bestioles
+  data:
+    rest:
+      base-path: "/api"
   jpa:
     hibernate:
       ddl-auto: validate

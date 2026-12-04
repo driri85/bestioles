@@ -1,11 +1,13 @@
 package org.sebsy.bestioles.repository;
 
 import org.sebsy.bestioles.model.Animal;
+import org.sebsy.bestioles.model.ParEspece;
 import org.sebsy.bestioles.model.Sex;
 import org.sebsy.bestioles.model.Species;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -24,6 +26,9 @@ public interface AnimalRepository extends JpaRepository<Animal, Integer> {
     List<Animal> findByColorIn(Collection<String> colors);
 
     long countBySex(Sex sex);
+
+    @EntityGraph(attributePaths = "species")
+    List<Animal> findBySex(Sex sex);
 
     Page<Animal> findBySex(Sex sex, Pageable pageable);
 
@@ -44,4 +49,11 @@ public interface AnimalRepository extends JpaRepository<Animal, Integer> {
 
     @Query("SELECT COUNT(p) > 0 FROM Person p JOIN p.animals a WHERE a = :animal")
     boolean aUnProprietaire(@Param("animal") Animal animal);
+
+    @Query("""
+            select new org.sebsy.bestioles.model.ParEspece(
+            a.species.commonName, count(a))
+            from Animal a group by a.species.commonName
+            order by count(a) desc, a.species.commonName""")
+    List<ParEspece> compterParEspece();
 }

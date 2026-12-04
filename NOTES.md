@@ -724,4 +724,79 @@ Pourquoi l'idée du camarade est mauvaise
 - Les contournements sont flyway repair, qui réécrit le checksum en base, ou la destruction de la base. Le premier masque une modification qui n'a pas été appliquée. Le second perd les données.
 - Pour obtenir un schéma de départ complet, une base neuve rejoue V1, V2 puis V3 et arrive au même état. La V3 est l'historique du changement et ne doit pas être fusionnée dans V1.
 
-4:
+7:
+
+| # | Opération | Prédiction : count après | Obtenu : count après, et message                                                                                                         |
+| - | --------- |--------------------------|------------------------------------------------------------------------------------------------------------------------------------------|
+| 1 | `deleteBy…("ROLE_ADMIN")` sans transaction | 2                        | === count 2 (après deleteByLabel(ROLE_ADMIN) direct, sans transaction) [Role{id=1, label='ROLE_EMPLOYE'}, Role{id=2, label='ROLE_USER'}] |
+| 2 | `retirerEmployePuisEchouer()` | 1                        | === count 1 (après retirerEmployePuisEchouer()) [Role{id=2, label='ROLE_USER'}]                                                          |
+| 3 | `retirerUserPuisPlanter()` | 1                        | count 1 (après retirerUserPuisPlanter()) [Role{id=2, label='ROLE_USER'}]                                                                 |
+| 4 | `nettoyer()` | 1                        | === count 1 (après nettoyer()) [Role{id=2, label='ROLE_USER'}]                                                                           |
+
+10:
+
+
+| # | Appel | Résultat collé |
+|---|-------|----------------|
+| 1 | sans `@Modifying`, depuis le runner | `InvalidDataAccessApiUsageException : Query executed via 'getResultList()' or 'getSingleResult()' must be a 'select' query [UPDATE Animal a SET a.color = :nouvelle WHERE a.color = :ancienne]` |
+| 2 | avec `@Modifying`, depuis le runner | `InvalidDataAccessApiUsageException : No active transaction for update or delete query` |
+| 3 | avec `@Modifying`, dans `rayerLesTigres()` (transactionnelle) | `Hibernate: update animal a1_0 set color=? where a1_0.color=?` puis `lignes modifiées : 2` |
+
+Une requête `UPDATE` en `@Query` exige `@Modifying` (sinon Spring Data la traite comme un `select`) et une transaction active (sinon Hibernate la refuse), et c'est seulement avec les deux qu'elle s'exécute en un seul ordre SQL et rend le nombre de lignes modifiées.
+
+11:
+
+Un `UPDATE` en masse s'exécute directement en base sans passer par le contexte de persistance, donc les entités déjà chargées gardent l'ancienne couleur, et `clearAutomatically = true` vide ce contexte après la requête pour que les lectures suivantes relisent la base au lieu de renvoyer des valeurs périmées.
+
+
+12:
+
+`AdoptionService.adopter(Integer personId, Integer animalId)` est `@Transactional` et ne rend rien : une méthode = un cas d'usage = une transaction. Il lit la personne et l'animal par leurs repositories, fait `person.getAnimals().add(animal)` sans `save` (l'entité gérée est enregistrée au commit), puis appelle `notifier.send(login, "Adoption de <nom> confirmée le dd/MM/yyyy")` avec la date de la `Clock`.
+
+13:
+
+`AdoptionServiceTest` reste sans Spring ni base : `PersonRepository` et `AnimalRepository` sont des `mock(...)` Mockito, le `Notifier` une lambda, la `Clock` fixée à 23:30 UTC le 31/12/2026 (00:30 le 01/01/2027 à Paris). Un test vérifie que l'animal a rejoint la personne et que `save` n'est jamais appelé ; l'autre que le destinataire est `hlamarque` et que le message est `Adoption de Caramel confirmée le 01/01/2027`. Résultat : `Tests run: 2, Failures: 0, Errors: 0`.
+
+14:
+
+Fragment du cours : `PersonRepositoryCustom` déclare `int desactiverSansAnimal()`, `PersonRepositoryCustomImpl` l'implémente avec l'`EntityManager` en une seule requête `UPDATE Person p SET p.active = false WHERE p.active = true AND p.animals IS EMPTY`, et `PersonRepository` étend `JpaRepository` et `PersonRepositoryCustom`. La classe d'implémentation n'a pas de `@Transactional` : la transaction vient de l'appelant.
+
+15:
+
+`RefugeService` (package `service`) a une méthode `@Transactional desactiverSansAnimal()` qui délègue au fragment.
+
+16:
+
+Prédiction : 1 personne désactivée (seul Henri n'a aucun animal dans V2), et 4 requêtes SQL pour `adopter(1, 3)` (select person, select animal, select person_animals, insert). Les deux sont justes. Lancement sur base neuve (`docker compose down -v`) en profil `adoption` :
+
+```shell
+>>> desactiverSansAnimal()
+Hibernate: update person p1_0 set active=false where p1_0.active=true and not exists(select 1 from person_animals a1_0 where p1_0.id=a1_0.person_id)
+>>> personnes désactivées : 1
+>>> prénoms des personnes actives
+Hibernate: select p1_0.firstname,p1_0.lastname from person p1_0 where p1_0.active=true
+>>> [Lea, Karim, Sofia]
+>>> adopter(1, 3)
+Hibernate: select p1_0.id,p1_0.active,p1_0.age,p1_0.firstname,p1_0.lastname,p1_0.login,p1_0.mdp from person p1_0 where p1_0.id=?
+Hibernate: select a1_0.id,a1_0.color,a1_0.name,a1_0.sex,a1_0.species_id,a1_0.vaccine from animal a1_0 where a1_0.id=?
+Hibernate: select a1_0.person_id,a1_1.id,a1_1.color,a1_1.name,a1_1.sex,a1_1.species_id,a1_1.vaccine from person_animals a1_0 join animal a1_1 on a1_1.id=a1_0.animals_id where a1_0.person_id=?
+INFO ... EmailNotifier : [e-mail] hlamarque <- Adoption de Caramel confirmée le 04/12/2026
+Hibernate: insert into person_animals (person_id,animals_id) values (?,?)
+>>> propriétaires de l'animal 3
+>>> [Henri]
+```
+
+17:
+
+La ligne du `Notifier` apparaît avant la ligne `insert` : l'insert n'est envoyé qu'au flush, au commit, après la fin de la méthode. Si le commit échouait, la personne aurait déjà reçu « Adoption confirmée » alors que la transaction serait annulée et que l'animal ne lui appartiendrait pas, et un message envoyé ne se reprend pas ; il faudrait notifier après le commit (par exemple avec un `@TransactionalEventListener` en `AFTER_COMMIT`).
+
+18:
+
+Sans `@Transactional` sur `RefugeService.desactiverSansAnimal()`, relancé en profil `adoption` sans remettre la base à zéro, l'application s'arrête dès la première étape (l'annotation est remise ensuite) :
+
+```shell
+org.springframework.dao.InvalidDataAccessApiUsageException: No active transaction for update or delete query
+Caused by: jakarta.persistence.TransactionRequiredException: No active transaction for update or delete query
+```
+
+Le fragment n'ouvre pas de transaction lui-même : un `UPDATE` en masse par l'`EntityManager` en exige une, que le service doit fournir.

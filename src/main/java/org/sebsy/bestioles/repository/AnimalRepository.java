@@ -9,6 +9,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -56,4 +57,8 @@ public interface AnimalRepository extends JpaRepository<Animal, Integer> {
             from Animal a group by a.species.commonName
             order by count(a) desc, a.species.commonName""")
     List<ParEspece> compterParEspece();
+
+    @Modifying(clearAutomatically = true)
+    @Query("UPDATE Animal a SET a.color = :nouvelle WHERE a.color = :ancienne")
+    int recolorer(@Param("ancienne") String ancienne, @Param("nouvelle") String nouvelle);
 }

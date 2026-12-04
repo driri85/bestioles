@@ -17,17 +17,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/**
- * Banc d'essai de la pagination (Page, Slice, Sort, Pageable).
- * <p>
- * Avant chaque appel, une ligne repère ">>> étape N · appel" est affichée. Les lignes
- * "Hibernate:" situées entre deux repères sont donc celles de l'appel nommé par le
- * premier repère. Les résultats sont affichés APRÈS l'appel et ne contiennent jamais
- * "Hibernate:" ; aucune association lazy n'est parcourue (Animal.toString() affiche
- * "<lazy>"), donc l'affichage ne déclenche aucune requête supplémentaire.
- * <p>
- * Lancement : --spring.profiles.active=pages
- */
 @Component
 @Profile("pages")
 public class DemoPages implements ApplicationRunner {

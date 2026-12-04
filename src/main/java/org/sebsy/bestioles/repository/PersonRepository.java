@@ -2,8 +2,21 @@ package org.sebsy.bestioles.repository;
 
 import org.sebsy.bestioles.model.Person;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+
+import java.util.List;
 
 @Repository
 public interface PersonRepository extends JpaRepository<Person, Integer> {
+
+    List<Person> findByLastnameOrFirstname(String lastname, String firstname);
+
+    List<Person> findByAgeGreaterThanEqual(int age);
+
+    List<Person> findByActiveTrue();
+
+    @Query("SELECT p FROM Person p WHERE p.age BETWEEN :min AND :max ORDER BY p.age")
+    List<Person> findByAgeBetweenOrderByAge(@Param("min") int min, @Param("max") int max);
 }

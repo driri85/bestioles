@@ -11,6 +11,8 @@ public class Species{
     private Integer id;
     @Column(name = "common_name", nullable = false, length = 50)
     private String commonName;
+    @Column(name = "latin_name", nullable = false, length = 200)
+    private String latinName;
     protected Species() {}
 
     public Integer getId() {
@@ -29,11 +31,20 @@ public class Species{
         this.commonName = commonName;
     }
 
+    public String getLatinName() {
+        return latinName;
+    }
+
+    public void setLatinName(String latinName) {
+        this.latinName = latinName;
+    }
+
     @Override
     public String toString() {
         return "Species{" +
                 "id=" + id +
                 ", commonName='" + commonName + '\'' +
+                ", latinName='" + latinName + '\'' +
                 '}';
     }
 }

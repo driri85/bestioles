@@ -461,9 +461,39 @@ validate compare seulement, il ne regarde pas les données
 
 # TP 05
 
-| # | Méthode et arguments | Résultat affiché | SQL relevé dans le journal |
-|---| -------------------- | ---------------- | -------------------------- |
-| 3 | -------------------- | ---------------- | -------------------------- |
+| # | Méthode et arguments | Résultat affiché                                                                                                                                                                                                                                                                                                                                                                                                                                                             | SQL relevé dans le journal                                                                                                                                                                               |
+|---| -------------------- |------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 1 | SpeciesRepository.findFirstByCommonName("Chat") | Optional[Species{id=1, commonName='Chat', latinName='Felis silvestris catus'}]| select s1_0.id,s1_0.common_name,s1_0.latin_name from species s1_0 where s1_0.common_name=? limit ?|
+| 2 |findByLatinNameContainingIgnoreCase(LUPUS)| [Species{id=2, commonName='Chien', latinName='Canis lupus familiaris'}]| select s1_0.id,s1_0.common_name,s1_0.latin_name from species s1_0 where upper(s1_0.latin_name) like upper(?) escape '\\'|
+| 3 |findByLastnameOrFirstname(Martin, Karim)| [Person{id=2, firstname='Lea', lastname='Martin', age=23, login='lmartin', mdp='{noop}a-remplacer', active=true}, Person{id=3, firstname='Karim', lastname='Benali', age=35, login='kbenali', mdp='{noop}a-remplacer', active=true}]| select p1_0.id,p1_0.active,p1_0.age,p1_0.firstname,p1_0.lastname,p1_0.login,p1_0.mdp from person p1_0 where p1_0.lastname=? or p1_0.firstname=?|
+| 4 |findByAgeGreaterThanEqual(30)| [Person{id=1, firstname='Henri', lastname='Lamarque', age=41, login='hlamarque', mdp='{noop}a-remplacer', active=true}, Person{id=3, firstname='Karim', lastname='Benali', age=35, login='kbenali', mdp='{noop}a-remplacer', active=true}]| select p1_0.id,p1_0.active,p1_0.age,p1_0.firstname,p1_0.lastname,p1_0.login,p1_0.mdp from person p1_0 where p1_0.age>=?|
+| 5 |findByActiveTrue()| [Person{id=1, firstname='Henri', lastname='Lamarque', age=41, login='hlamarque', mdp='{noop}a-remplacer', active=true}, Person{id=2, firstname='Lea', lastname='Martin', age=23, login='lmartin', mdp='{noop}a-remplacer', active=true}, Person{id=3, firstname='Karim', lastname='Benali', age=35, login='kbenali', mdp='{noop}a-remplacer', active=true}, Person{id=4, firstname='Sofia', lastname='Rossi', age=27, login='srossi', mdp='{noop}a-remplacer', active=true}] | select p1_0.id,p1_0.active,p1_0.age,p1_0.firstname,p1_0.lastname,p1_0.login,p1_0.mdp from person p1_0 where p1_0.active=true|
+| 6 |AnimalRepository.findBySpecies(chat)| [Animal{id=2, name='Mia', sex=F, color='Noir', species=<lazy>}, Animal{id=4, name='Nala', sex=F, color='Tigré', species=<lazy>}, Animal{id=7, name='Tigrou', sex=M, color='Tigré', species=<lazy>}]| select s1_0.id,s1_0.common_name,s1_0.latin_name from species s1_0 where s1_0.common_name=? limit ? select a1_0.id,a1_0.color,a1_0.name,a1_0.sex,a1_0.species_id from animal a1_0 where a1_0.species_id=? |
+| 7 |findBySpeciesCommonName(Lapin)|[Animal{id=3, name='Caramel', sex=M, color='Roux', species=<lazy>}, Animal{id=6, name='Pomme', sex=F, color='Gris', species=<lazy>}]|select a1_0.id,a1_0.color,a1_0.name,a1_0.sex,a1_0.species_id from animal a1_0 join species s1_0 on s1_0.id=a1_0.species_id where s1_0.common_name=?|
+| 8 |findByColorIn([Roux, Gris])|[Animal{id=3, name='Caramel', sex=M, color='Roux', species=<lazy>}, Animal{id=6, name='Pomme', sex=F, color='Gris', species=<lazy>}]|select a1_0.id,a1_0.color,a1_0.name,a1_0.sex,a1_0.species_id from animal a1_0 where a1_0.color in (?,?)|
+| 9 |countBySex(F)| 3|select count(a1_0.id) from animal a1_0 where a1_0.sex=?|
 
-4:
-Prediction: 
+7:
+Prediction: l'application ne se lance pas
+@Query("SELECT s FROM Species s ORDER BY s.common_Name")
+
+```shell
+Error starting ApplicationContext. To display the condition evaluation report re-run your application with 'debug' enabled.
+2026-12-04T11:36:10.106+01:00 ERROR 35612 --- [bestioles] [  restartedMain] o.s.boot.SpringApplication               : Application run failed
+
+org.springframework.beans.factory.UnsatisfiedDependencyException: Error creating bean with name 'demoRequetes' defined in file [/home/adrien/Nextcloud/Adrien/SDV/M1/Java/bestioles/target/classes/org/sebsy/bestioles/demo/DemoRequetes.class]: Unsatisfied dependency expressed through constructor parameter 0: Error creating bean with name 'speciesRepository' defined in org.sebsy.bestioles.repository.SpeciesRepository defined in @EnableJpaRepositories declared on DataJpaRepositoriesRegistrar.EnableJpaRepositoriesConfiguration: Query validation failed for 'SELECT s FROM Species s ORDER BY s.common_Name'
+```
+
+
+
+@Query(value = "SELECT * FROM animal WHERE nom LIKE CONCAT(:prefix, '%')", nativeQuery = true)
+
+```shell
+Error starting ApplicationContext. To display the condition evaluation report re-run your application with 'debug' enabled.
+2026-12-04T11:30:03.226+01:00 ERROR 32512 --- [bestioles] [  restartedMain] o.s.boot.SpringApplication               : Application run failed
+
+org.springframework.dao.InvalidDataAccessResourceUsageException: JDBC exception executing SQL [(conn=114) Unknown column 'nom' in 'WHERE'] [SELECT * FROM animal WHERE nom LIKE CONCAT(?, '%')]; SQL [SELECT * FROM animal WHERE nom LIKE CONCAT(?, '%')]
+```
+
+la première est une erreur JPQL donc spring peut la voir, alors que l'autre est une erreur SQL, non gérrer par spring directement, donc on le vois a la compilation.
+

@@ -1,44 +1,54 @@
 package org.sebsy.bestioles.demo;
 
-import org.sebsy.bestioles.repository.*;
+import org.sebsy.bestioles.model.Sex;
+import org.sebsy.bestioles.model.Species;
+import org.sebsy.bestioles.repository.AnimalRepository;
+import org.sebsy.bestioles.repository.PersonRepository;
+import org.sebsy.bestioles.repository.SpeciesRepository;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+
 @Component
+@Profile("requetes")
 public class DemoRequetes implements ApplicationRunner {
 
     private final SpeciesRepository speciesRepository;
-    private final AnimalRepository animalRepository;
     private final PersonRepository personRepository;
-    private final RoleRepository roleRepository;
+    private final AnimalRepository animalRepository;
 
-    public DemoRequetes(SpeciesRepository speciesRepository, AnimalRepository animalRepository, PersonRepository personRepository, RoleRepository roleRepository) {
+    public DemoRequetes(SpeciesRepository speciesRepository, PersonRepository personRepository, AnimalRepository animalRepository) {
         this.speciesRepository = speciesRepository;
-        this.animalRepository = animalRepository;
         this.personRepository = personRepository;
-        this.roleRepository = roleRepository;
+        this.animalRepository = animalRepository;
     }
 
     @Override
-    public void run(ApplicationArguments args) throws Exception {
-        // exemple:
-        // >>> findFirstByCommonName(Chat) = Optional[Species[1, Chat]]
-        System.out.println(">>> findFirstByCommonName(Chat)" + speciesRepository.findFirstByCommonName("Chat"));
-        // animalRepository.findAll().forEach(System.out::println);
+    public void run(ApplicationArguments args) {
+        affiche("findFirstByCommonName(Chat)", speciesRepository.findFirstByCommonName("Chat"));
+        affiche("findByLatinNameContainingIgnoreCase(LUPUS)", speciesRepository.findByLatinNameContainingIgnoreCase("LUPUS"));
 
-        /*
-           | Repository | La question | Arguments |
-           | ---------- | ----------- | --------- |
-           | Species | la première espèce dont le nom commun vaut… | `Chat` |
-           | Species | les espèces dont le nom latin contient…, sans tenir compte de la casse | `LUPUS` |
-           | Person | les personnes dont le nom vaut… ou dont le prénom vaut… | `Martin`, `Karim` |
-           | Person | les personnes d'au moins … ans | `30` |
-           | Person | les personnes actives | |
-           | Animal | les animaux d'une espèce, passée en objet | l'espèce `Chat` lue en base |
-           | Animal | les animaux dont l'espèce a pour nom commun… | `Lapin` |
-           | Animal | les animaux dont la couleur est dans une liste | `Roux`, `Gris` |
-           | Animal | le nombre d'animaux d'un sexe | `F` |
-         */
+        affiche("findByLastnameOrFirstname(Martin, Karim)", personRepository.findByLastnameOrFirstname("Martin", "Karim"));
+        affiche("findByAgeGreaterThanEqual(30)", personRepository.findByAgeGreaterThanEqual(30));
+        affiche("findByActiveTrue()", personRepository.findByActiveTrue());
+
+        Species chat = speciesRepository.findFirstByCommonName("Chat").orElseThrow();
+        affiche("findBySpecies(" + chat + ")", animalRepository.findBySpecies(chat));
+        affiche("findBySpeciesCommonName(Lapin)", animalRepository.findBySpeciesCommonName("Lapin"));
+        affiche("findByColorIn([Roux, Gris])", animalRepository.findByColorIn(List.of("Roux", "Gris")));
+        affiche("countBySex(F)", animalRepository.countBySex(Sex.F));
+
+        affiche("findAllOrderByCommonName()", speciesRepository.findAllOrderByCommonName());
+        affiche("findByCommonNameLike(C%)", speciesRepository.findByCommonNameLike("C%"));
+        affiche("findByAgeBetweenOrderByAge(25, 40)", personRepository.findByAgeBetweenOrderByAge(25, 40));
+        affiche("findByNameStartingWithNative(Ca)", animalRepository.findByNameStartingWithNative("Ca"));
+    }
+
+    private static void affiche(String appel, Object resultat) {
+        System.out.println(">>> " + appel + " = " + resultat);
+        System.out.println("---------------------------------------------------------------");
     }
 }

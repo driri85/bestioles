@@ -662,3 +662,66 @@ avait pas de count avant non plus, car la page n'était pas pleine.
 
 J'ai aussi supprimé deux imports en double dans PersonRepository. Ils étaient déjà là avant mon changement, et ils n'empêchaient pas de compiler.
 
+# TP 07
+
+1:
+
+❯ docker compose exec mariadb mariadb -ubestioles -pbestioles bestioles \
+-e "select (select count(*) from animal) animaux, (select count(*) from person) personnes, (select count(*) from person_animals) adoptions; select version, description, checksum, success from flyway_schema_history"
+
++---------+-----------+-----------+
+| animaux | personnes | adoptions |
++---------+-----------+-----------+
+|       7 |         4 |         7 |
++---------+-----------+-----------+
++---------+-------------+------------+---------+
+| version | description | checksum   | success |
++---------+-------------+------------+---------+
+| 1       | schema      |  798508587 |       1 |
+| 2       | donnees     | 1985602614 |       1 |
++---------+-------------+------------+---------+
+
+2:
+
+❯ docker compose exec mariadb mariadb -ubestioles -pbestioles bestioles \
+-e "select (select count(*) from animal) animaux, (select count(*) from person) personnes, (select count(*) from person_animals) adoptions; select version, description, checksum, success from flyway_schema_history"
++---------+-----------+-----------+
+| animaux | personnes | adoptions |
++---------+-----------+-----------+
+|       7 |         4 |         7 |
++---------+-----------+-----------+
++---------+-------------+------------+---------+
+| version | description | checksum   | success |
++---------+-------------+------------+---------+
+| 1       | schema      |  798508587 |       1 |
+| 2       | donnees     | 1985602614 |       1 |
+| 3       | vaccination | 1359536394 |       1 |
++---------+-------------+------------+---------+
+
+3:
+Prediction: l'app crash car le checksum n'est pas bon
+
+
+Message de Flyway
+
+Caused by: org.flywaydb.core.api.exception.FlywayValidateException: Validate failed: Migrations have failed validation
+Migration checksum mismatch for migration version 1
+-> Applied to database : 798508587
+-> Resolved locally    : 1812724636
+Either revert the changes to the migration, or run repair to update the schema history.
+Need more flexibility with validation rules? Learn more:
+https://help.red-gate.com/help/flyway-cli12/help_11.aspx?topic=flyway-blog/older-posts/customize-validation-rules-with-ignoremigrationpatterns
+Spring l'enveloppe dans BeanCreationException ... 'flywayInitializer'. Le contexte s'arrête avant Hibernate et avant Tomcat.
+
+Pourquoi
+
+Flyway enregistre un checksum par migration appliquée. Au démarrage, il recalcule celui du fichier local et compare. Ajouter la ligne vaccine DATE NULL à V1 a fait passer le checksum de
+798508587 à 1812724636. Flyway considère alors qu'un historique déjà exécuté a été réécrit et s'arrête. Il ne regarde pas si le schéma obtenu serait équivalent.
+
+Pourquoi l'idée du camarade est mauvaise
+
+- Sur une base déjà migrée (la vôtre, la production), V1 ne se rejoue jamais. Le fichier modifié n'ajouterait rien, et l'application ne démarrerait plus.
+- Les contournements sont flyway repair, qui réécrit le checksum en base, ou la destruction de la base. Le premier masque une modification qui n'a pas été appliquée. Le second perd les données.
+- Pour obtenir un schéma de départ complet, une base neuve rejoue V1, V2 puis V3 et arrive au même état. La V3 est l'historique du changement et ne doit pas être fusionnée dans V1.
+
+4:

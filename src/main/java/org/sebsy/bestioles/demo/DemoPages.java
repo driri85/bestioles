@@ -45,20 +45,18 @@ public class DemoPages implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         // Personnes de moins de 40 ans, page 0, 2 par page, triées par prénom
         repere("findByAgeLessThan(40, PageRequest.of(0, 2, Sort.by(firstname)))");
-        Page<Person> personnes = personRepository.findByAgeLessThan(40, PageRequest.of(0, 2, Sort.by("firstname")));
+        Slice<Person> personnes = personRepository.findByAgeLessThan(40, PageRequest.of(0, 2, Sort.by("firstname")));
         System.out.println("    contenu=" + personnes.getContent().stream()
                 .map(p -> p.getFirstname() + " " + p.getLastname() + " (" + p.getAge() + ")").toList()
-                + " · pages=" + personnes.getTotalPages()
-                + " · total=" + personnes.getTotalElements());
+                + " · hasNext=" + personnes.hasNext());
         System.out.println("---------------------------------------------------------------");
 
         // Moins de 60 ans, page 0, 10 par page
         repere("findByAgeLessThan(60, PageRequest.of(0, 10))");
-        Page<Person> moinsDe60 = personRepository.findByAgeLessThan(60, PageRequest.of(0, 10));
+        Slice<Person> moinsDe60 = personRepository.findByAgeLessThan(60, PageRequest.of(0, 10));
         System.out.println("    contenu=" + moinsDe60.getContent().stream()
                 .map(p -> p.getFirstname() + " " + p.getLastname() + " (" + p.getAge() + ")").toList()
-                + " · pages=" + moinsDe60.getTotalPages()
-                + " · total=" + moinsDe60.getTotalElements());
+                + " · hasNext=" + moinsDe60.hasNext());
         System.out.println("---------------------------------------------------------------");
 
         // Animaux par pages de 2, triés par nom : page 1 (la deuxième), via findAll(Pageable) hérité

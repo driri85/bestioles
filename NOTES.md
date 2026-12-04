@@ -497,3 +497,36 @@ org.springframework.dao.InvalidDataAccessResourceUsageException: JDBC exception 
 
 la première est une erreur JPQL donc spring peut la voir, alors que l'autre est une erreur SQL, non gérrer par spring directement, donc on le vois a la compilation.
 
+9:
+prediction: l'application se lancera normalement
+
+personRepository.findByLastname("Martin")
+```shell
+Hibernate: select p1_0.id,p1_0.active,p1_0.age,p1_0.firstname,p1_0.lastname,p1_0.login,p1_0.mdp from person p1_0 where p1_0.lastname=?
+>>> findByLastname(String lastName) = [Person{id=2, firstname='Lea', lastname='Martin', age=23, login='lmartin', mdp='{noop}a-remplacer', active=true}]
+```
+
+10:
+
+Ce qui les distingue : les deux textes sont identiques. La différence est dans le Java. Le nom de la méthode dérivée est long, et Spring en déduit la requête au démarrage. Avec @Query, on écrit le JPQL soi-même et on choisit le nom de la méthode.
+
+Mon choix : je garderais la requête dérivée, parce qu'elle produit exactement le même SQL sans texte JPQL à maintenir, et qu'une faute de frappe dans un nom de propriété fait échouer le démarrage.
+
+
+11:
+```shell
+Hibernate: select count(p1_0.id)>0 from person p1_0 join person_animals a1_0 on p1_0.id=a1_0.person_id join animal a1_1 on a1_1.id=a1_0.animals_id where a1_1.id=?
+>>> aUnProprietaire(Mia) = true
+```
+12:
+```shell
+Hibernate: select a1_0.id,a1_0.color,a1_0.name,a1_0.sex,a1_0.species_id from animal a1_0 where not exists(select p1_0.id from person p1_0 join person_animals a2_0 on p1_0.id=a2_0.person_id join animal a2_1 on a2_1.id=a2_0.animals_id where a2_1.id=a1_0.id)
+>>> findSansProprietaire() = [Animal{id=3, name='Caramel', sex=M, color='Roux', species=<lazy>}]
+```
+pour aller plus loin:
+
+findByLatinNameContainingIgnoreCase("%") = 0                    
+│ findByCommonNameLike("%") =3 (Chat, Chien, Lapin)
+
+- Requête dérivée: Spring Data traite l'argument comme du texte littéral. Il échappe le % en \%, puis ajoute un % de chaque côté pour Containing, ce qui donne %\%%. La requête cherche donc les noms latins qui contiennent un vrai caractère %. Aucun n'en contient, donc le résultat est vide.
+- @Query avec LIKE :pattern : Spring Data ne modifie pas l'argument. Le % arrive tel quel dans le LIKE et sert de joker, donc toutes les espèces correspondent.

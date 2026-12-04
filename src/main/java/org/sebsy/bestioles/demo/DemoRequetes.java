@@ -1,5 +1,6 @@
 package org.sebsy.bestioles.demo;
 
+import org.sebsy.bestioles.model.Animal;
 import org.sebsy.bestioles.model.Sex;
 import org.sebsy.bestioles.model.Species;
 import org.sebsy.bestioles.repository.AnimalRepository;
@@ -45,6 +46,18 @@ public class DemoRequetes implements ApplicationRunner {
         affiche("findByCommonNameLike(C%)", speciesRepository.findByCommonNameLike("C%"));
         affiche("findByAgeBetweenOrderByAge(25, 40)", personRepository.findByAgeBetweenOrderByAge(25, 40));
         affiche("findByNameStartingWithNative(Ca)", animalRepository.findByNameStartingWithNative("Ca"));
+        affiche("findBySexAndSpeciesCommonNameAndColorIsNotNull(M, Chien)", animalRepository.findBySexAndSpeciesCommonNameAndColorIsNotNull(Sex.M, "Chien"));
+        affiche("trouverMalesCouleurConnue(M, Chien)", animalRepository.trouverMalesCouleurConnue(Sex.M, "Chien"));
+
+        affiche("findByLatinNameContainingIgnoreCase(%)", speciesRepository.findByLatinNameContainingIgnoreCase("%"));
+        affiche("findByCommonNameLike(%)", speciesRepository.findByCommonNameLike("%"));
+
+        Animal mia = animalRepository.findById(2).orElseThrow();
+        affiche("findProprietairesDe(Mia)", personRepository.findProprietairesDe(mia));
+        affiche("findSansProprietaire()", animalRepository.findSansProprietaire());
+        affiche("aUnProprietaire(Mia)", animalRepository.aUnProprietaire(mia));
+        affiche("aUnProprietaire(Caramel)", animalRepository.aUnProprietaire(animalRepository.findById(3).orElseThrow()));
+        affiche("findByLastname(String lastName)",personRepository.findByLastname("Martin"));
     }
 
     private static void affiche(String appel, Object resultat) {

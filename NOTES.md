@@ -530,3 +530,24 @@ findByLatinNameContainingIgnoreCase("%") = 0
 
 - Requête dérivée: Spring Data traite l'argument comme du texte littéral. Il échappe le % en \%, puis ajoute un % de chaque côté pour Containing, ce qui donne %\%%. La requête cherche donc les noms latins qui contiennent un vrai caractère %. Aucun n'en contient, donc le résultat est vide.
 - @Query avec LIKE :pattern : Spring Data ne modifie pas l'argument. Le % arrive tel quel dans le LIKE et sert de joker, donc toutes les espèces correspondent.
+
+
+# TP 06
+
+| # | Appel | Requêtes prédites | Requêtes relevées | Résultat                                                                                                |
+|---|-------|-------------------|-------------------|---------------------------------------------------------------------------------------------------------|
+| 1 | 40    | 2                 | 2                 | contenu=[Karim Benali (35), Lea Martin (23)] · pages=2 · total=3                                        |
+| 2 | 60    | 1                 | 1                 | contenu=[Henri Lamarque (41), Lea Martin (23), Karim Benali (35), Sofia Rossi (27)] · pages=1 · total=4 |
+| 3 |       | 2                 | 2                 | page 1 · taille=2 · lignes=2 · total=7 · pages=4 · suivante=true · [Nala, Oscar]                        |
+| 4 | chat  | 1                 | 1                 | contenu=[Mia, Nala] · hasNext=true                                                                      |
+
+| # | Appel                                                  | Taille de page | Valeur liée au limit |
+|---|--------------------------------------------------------|----------------|----------------------|
+| 1 | findByAgeLessThan(40, PageRequest.of(0, 2, …))         | 2              |2 (paramètre 2)|
+| 2 | findByAgeLessThan(60, PageRequest.of(0, 10))           | 10             |10 (paramètre 2)|
+| 3 | findBySpeciesCommonName("Chat", PageRequest.of(0, 2))  | 2              |3 (paramètre 2)|
+
+
+À l'étape 4, la valeur est 3 et non 2 parce que la méthode rend un Slice. Un Slice n'a pas de total, donc Spring Data ne lance pas de count. Il doit pourtant renseigner hasNext(). Il demande
+donc à la base une ligne de plus que la taille de page, soit 2 + 1 = 3. S'il en revient 3, il garde les 2 premières pour le contenu et la troisième sert seulement de témoin : hasNext() == true.
+S'il en revient 2 ou moins, il n'y a pas de suite.

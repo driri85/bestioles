@@ -3,6 +3,9 @@ package org.sebsy.bestioles.repository;
 import org.sebsy.bestioles.model.Animal;
 import org.sebsy.bestioles.model.Sex;
 import org.sebsy.bestioles.model.Species;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -21,6 +24,12 @@ public interface AnimalRepository extends JpaRepository<Animal, Integer> {
     List<Animal> findByColorIn(Collection<String> colors);
 
     long countBySex(Sex sex);
+
+    Page<Animal> findBySex(Sex sex, Pageable pageable);
+
+    Slice<Animal> findBySpeciesCommonName(String commonName, Pageable pageable);
+
+    Slice<Animal> findByNameContaining(String fragment, Pageable pageable);
 
     List<Animal> findBySexAndSpeciesCommonNameAndColorIsNotNull(Sex sex, String commonName);
 

@@ -638,3 +638,27 @@ Page, Slice ou List ?
 - Écran d'administration des personnes (« page 3 sur 12 ») : Page, car c'est le seul des trois qui connaît le total (getTotalPages()), et j'ai mesuré que ce total coûte une requête de plus, un `select count(...)` à côté du select avec `limit` (2 lignes `Hibernate:` à l'étape 1 de findByAgeLessThan(40, …), total=3, pages=2) ; ce coût est justifié puisque l'écran affiche le nombre de pages.
 - Fil d'animaux de l'application mobile (la suite se charge en bas) : Slice, car il suffit de savoir s'il y a une suite (hasNext()), sans total : j'ai mesuré qu'il n'y a pas de `count` (1 seule ligne `Hibernate:` à l'étape 4) et que Spring Data lit une ligne de plus que la page (`limit` lié à 3 pour une page de 2) pour répondre à hasNext().
 - Liste déroulante des espèces du formulaire d'ajout : List, car il n'y a que 3 espèces (Chat, Chien, Lapin), toutes nécessaires dans la liste, donc ni page, ni total, ni suite à calculer : une seule requête sans `limit` (comme `findAllOrderByCommonName()`, un `select` trié par nom, et `findAll(Pageable.unpaged())` n'ajoutait ni limit ni count à l'étape 9).
+
+
+Pour aller plus loin:
+
+>>> étape 1 · findByAgeLessThan(40, PageRequest.of(0, 2, Sort.by(firstname)))
+Hibernate: select ... from person p1_0 where p1_0.age<? order by p1_0.firstname limit ?
+binding (1) <- [40]    binding (2) <- [3]
+contenu=[Karim Benali (35), Lea Martin (23)] · hasNext=true
+
+Requêtes : 1 au lieu de 2. Le select count(p1_0.id) ... a disparu. Le limit lié passe de 2 à 3 : Spring Data lit une ligne de plus que la page pour répondre à hasNext().
+
+Ce qu'on ne peut plus afficher :
+- Nombre total d'éléments : getTotalElements() n'existe plus sur un Slice. Il valait 3.
+- Nombre de pages : getTotalPages() n'existe plus non plus. Il valait 2.
+
+Le contenu reste identique. Il reste hasNext(), qui vaut true : il y a une personne de plus. Un écran « page 3 sur 12 » n'est donc plus possible avec ce type.
+
+Pour que le banc compile, j'ai dû changer le type de la variable. Slice n'a pas getTotalPages(), donc la ligne affichée montre hasNext=true à la place de pages=2 · total=3.
+
+L'étape 2 appelle la même méthode, donc elle est passée en Slice aussi. Elle affiche hasNext=false, et son limit lié est maintenant 11 au lieu de 10 : la même ligne de plus est lue. Là, il n'y
+avait pas de count avant non plus, car la page n'était pas pleine.
+
+J'ai aussi supprimé deux imports en double dans PersonRepository. Ils étaient déjà là avant mon changement, et ils n'empêchaient pas de compiler.
+

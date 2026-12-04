@@ -226,13 +226,14 @@ nom du bean: smsNotifier
 7: on ne veux pas exposer au public comment l'application fonctionne.
 
 12: 
-    | # | Lancement | Prédiction | Obtenu |
-    | - | --------- | ---------- | ------ |
-    | 1 | `java -jar target/bestioles-0.0.1-SNAPSHOT.jar` | Refuge des Bestioles : 30 places | Refuge des Bestioles : 30 places |
-    | 2 | idem, `--spring.profiles.active=dev` | Refuge (dev) : 12 places | Refuge (dev) : 12 places |
-    | 3 | idem 2, avec la variable `BESTIOLES_REFUGE_CAPACITEMAX=12` | Refuge (dev) : 12 places | Refuge (dev) : 5 places |
-    | 4 | idem 2, `--bestioles.refuge.capacite-max=7` en plus | Refuge (dev) : 7 places | Refuge (dev) : 7 places |
-    | 5 | idem 2, avec la variable à 12 **et** l'argument à 7 | Refuge (dev) : 7 places | Refuge (dev) : 7 places |
+
+| # | Lancement | Prédiction | Obtenu |
+| - | --------- | ---------- | ------ |
+| 1 | `java -jar target/bestioles-0.0.1-SNAPSHOT.jar` | Refuge des Bestioles : 30 places | Refuge des Bestioles : 30 places |
+| 2 | idem, `--spring.profiles.active=dev` | Refuge (dev) : 12 places | Refuge (dev) : 12 places |
+| 3 | idem 2, avec la variable `BESTIOLES_REFUGE_CAPACITEMAX=12` | Refuge (dev) : 12 places | Refuge (dev) : 5 places |
+| 4 | idem 2, `--bestioles.refuge.capacite-max=7` en plus | Refuge (dev) : 7 places | Refuge (dev) : 7 places |
+| 5 | idem 2, avec la variable à 12 **et** l'argument à 7 | Refuge (dev) : 7 places | Refuge (dev) : 7 places |
 
 13: ordre
 1. argument
@@ -409,7 +410,7 @@ FlywayExecutor         : Database: jdbc:mariadb://127.0.0.1:32770/bestioles?user
 | 2       | donnees     | 1985602614 | 2026-12-03 10:15:14 |       1 |
 +---------+-------------+------------+---------------------+---------+
 
-l'écart s'explique car la date et l'heure de "installed on" est la date de création de la base de donnée.
+l'écart s'explique car la date et l'heure de "installed on" est la date de création de la base de donnée. et un délalage horaire car calculé en UTC.
 
 11:
 2026-12-03T12:02:53.727+01:00  INFO 40150 --- [bestioles] [  restartedMain] org.hibernate.orm.core                   : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
@@ -457,3 +458,12 @@ la table Animale n'existe pas pour JPA, l'app crash
 prédiction: l'app ne crash pas car c'est un lien unidirectionnel
 
 validate compare seulement, il ne regarde pas les données
+
+# TP 05
+
+| # | Méthode et arguments | Résultat affiché | SQL relevé dans le journal |
+|---| -------------------- | ---------------- | -------------------------- |
+| 3 | -------------------- | ---------------- | -------------------------- |
+
+4:
+Prediction: 

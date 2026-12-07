@@ -20,6 +20,11 @@ public class Person{
     private boolean active = true;
     @ManyToMany
     private Set<Animal> animals = new HashSet<>();
+    @ManyToMany
+    @JoinTable(name = "person_role",
+            joinColumns = @JoinColumn(name = "person_id"),
+            inverseJoinColumns = @JoinColumn(name = "role_id"))
+    private Set<Role> roles = new HashSet<>();
 
     public Integer getId() {
         return id;
@@ -83,6 +88,10 @@ public class Person{
 
     public void setAnimals(Set<Animal> animals) {
         this.animals = animals;
+    }
+
+    public Set<Role> getRoles() {
+        return roles;
     }
 
     public void modifier(String firstname, String lastname, Integer age) {

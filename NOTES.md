@@ -1651,7 +1651,7 @@ La clé étrangère reste le dernier filet : une adoption enregistrée entre la 
 
 ## Approfondissement-tp-10
 
-### Étape 6 : les contraintes
+###  6 : les contraintes
 
 Mon `PersonForm` du TP 09 portait déjà `@NotBlank`, `@Size(max = 50)` et `@PositiveOrZero`. Prédiction avec ce code : `400` aux deux `PUT`, Léa intacte. Obtenu, conforme (`detail` joue le rôle du `message`) :
 ```
@@ -1666,7 +1666,7 @@ Pour voir ce qui se passe sans contraintes, je les ai retirées le temps d'un es
 
 La base arrête un nom trop long (par un `500`), mais accepte un prénom vide et un âge négatif.
 
-### Étape 7 : alignement sur `V1__schema.sql`
+###  7 : alignement sur `V1__schema.sql`
 
 - `firstname`, `lastname` (`VARCHAR(50) NOT NULL`) : `@NotBlank @Size(max = 50)`.
 - `age` (`INT NULL`) : `@Min(0) @Max(130)`, et plus de `@NotNull`. Conséquence : un `PUT` sans `age` efface l'âge, ce qui est le sens d'un remplacement complet.
@@ -1678,7 +1678,7 @@ Base neuve (`docker compose down -v`), les deux `PUT` rejoués répondent `400` 
 ```
 Bornes : `age` 131 → `400`, 130 → `200`, absent → `200` avec `"age":null`.
 
-### Étape 8 : le `400` par défaut (commit `b0542b7`)
+###  8 : le `400` par défaut (commit `b0542b7`)
 
 Lancé avec `./mvnw clean spring-boot:run` : sans `clean`, `target/` garderait `ApiErrors.class`.
 
@@ -1708,7 +1708,7 @@ Connection: close
 
 En production, le client verra la **seconde** : devtools est désactivé quand on lance le jar. Il ne saura donc pas quel champ est fautif, d'où l'intérêt d'`ApiErrors`.
 
-### Étape 9 : retrait de `problemdetails.enabled`
+###  9 : retrait de `problemdetails.enabled`
 
 Prédiction : rien ne change. Obtenu, conforme :
 ```
@@ -1717,7 +1717,7 @@ Prédiction : rien ne change. Obtenu, conforme :
 ```
 La propriété sert seulement à créer un `ResponseEntityExceptionHandler` par défaut, et seulement s'il n'en existe pas déjà un. `ApiErrors` en est un : il traite les exceptions de Spring MVC, et ses `@ExceptionHandler` traitent les nôtres.
 
-### Étape 10 : `"sex":"X"`
+###  10 : `"sex":"X"`
 
 Prédiction : `400` sans `erreurs`. Obtenu :
 ```
@@ -1753,3 +1753,60 @@ Hibernate: insert into animal (color,name,sex,species_id,vaccine) values (?,?,?,
 Hibernate: select s1_0.id,s1_0.common_name,s1_0.latin_name from species s1_0 where s1_0.id=?
 ```
 Le dernier `select` vient d'`AnimalDto`, qui lit le nom de l'espèce à travers le proxy.
+
+## TP 11
+
+###  1 : le starter seul
+
+- Prédiction : `curl` → `401`, navigateur → formulaire de connexion, `/actuator/health` → `200`. Conforme.
+- Navigateur (Zen) : page « Please sign in » avec les champs *Username* et *Password*.
+
+```
+curl -i localhost:8081/api/animaux/1                      HTTP/1.1 401
+curl -i -u user:<mdp généré> localhost:8081/api/animaux/1 HTTP/1.1 200
+curl -i localhost:8081/actuator/health                    HTTP/1.1 200
+```
+
+###  2 : les hachages
+
+- Prédiction : les deux lignes `lea-2026` diffèrent (sel aléatoire). Conforme.
+- Seule la troisième partie (sel puis hachage) diffère ; `{bcrypt}` et `$2a$10$` sont identiques.
+- `lmartin` peut se connecter avec l'une comme avec l'autre (vérifié : `200` aussi avec la seconde).
+
+```
+{bcrypt}$2a$10$xrwMj.D0bh1BUQS5Wd/J7uHgjsDbmdW530CS1PqQXaoqvZK7so9/S
+{bcrypt}$2a$10$KvgAHsCl0MrGgfRyFDtv7OA8iRy4XOO3BdJQm5.i63T.nwxP5IlVK
+{bcrypt}$2a$10$PaQfiAmvWxTMQjSaxnHXyeVDC.84A6aw1hnGEbjiMqlmAhk2OzdKC
+{bcrypt}$2a$10$VM86ctllz.cptivFugcBxOE9JWToQghYIFwlT8pGF/ZmZPPXb8KQm
+{bcrypt}$2a$10$FCIQqnT9HzanxVxqjdXTiuXm99PZSmuzkJWYlH2xIhSsaaBZN.MhK
+```
+
+###  8 : le tableau
+
+| # | Requête | attendu | obtenu | après |
+| - | ------- | ------- | ------ | ----- |
+| a | `curl -i -u lmartin:lea-2026 localhost:8081/api/moi/animaux` | 200 | 200 | 200 |
+| b | `curl -i -u lmartin:faux localhost:8081/api/moi/animaux` | 401 | 401 `WWW-Authenticate: Basic realm="Realm", charset="UTF-8"` | 401 `WWW-Authenticate: Basic realm="Realm", charset="UTF-8"` |
+| c | `curl -i -u srossi:sofia-2026 localhost:8081/api/moi/animaux` | 401 | 401 `WWW-Authenticate: Basic realm="Realm", charset="UTF-8"` | 401 `WWW-Authenticate: Basic realm="Realm", charset="UTF-8"` |
+| d | `curl -i localhost:8081/api/animaux/1` | 200 | 200 | 200 |
+| e | `curl -i localhost:8081/api/moi/animaux` | 401 | 401 `WWW-Authenticate: Basic realm="Realm", charset="UTF-8"` | 401 `WWW-Authenticate: Basic realm="Realm", charset="UTF-8"` |
+| f | `POST /api/animaux` par `lmartin` | 401 (CSRF) | 401 `WWW-Authenticate: Basic realm="Realm", charset="UTF-8"` | 403 |
+| g | `POST /api/animaux` par `hlamarque` | 401 (CSRF) | 401 `WWW-Authenticate: Basic realm="Realm", charset="UTF-8"` | 201 |
+| h | `curl -i -X DELETE localhost:8081/api/animaux/3` | 401 | 401 `WWW-Authenticate: Basic realm="Realm", charset="UTF-8"` | 401 `WWW-Authenticate: Basic realm="Realm", charset="UTF-8"` |
+| i | `PUT /api/personnes/3` par `kbenali` | 401 (CSRF) | 401 `WWW-Authenticate: Basic realm="Realm", charset="UTF-8"` | 403 |
+
+###  9 : la correction
+
+- Ligne ajoutée dans `SecurityConfig` : `.csrf(csrf -> csrf.ignoringRequestMatchers("/api/**"))`.
+- `Authorization` est posé par le client (`curl -u`) à chaque requête ; aucun cookie n'authentifie. Réserve : un navigateur qui a mémorisé un accès Basic le renvoie seul.
+- Écart : aucun sur « attendu ». Le `401` de `g` cache un `403` du CSRF, renvoyé vers `/error` en anonyme.
+
+Journal de `g` avant correction :
+```
+FilterChainProxy        : Securing POST /api/animaux
+CsrfFilter              : Invalid CSRF token found for http://localhost:8081/api/animaux
+AccessDeniedHandlerImpl : Responding with 403 status code
+FilterChainProxy        : Securing GET /error
+AnonymousAuthenticationFilter : Set SecurityContextHolder to anonymous SecurityContext
+DelegatingAuthenticationEntryPoint : No match found. Using default entry point ...BasicAuthenticationEntryPoint
+```

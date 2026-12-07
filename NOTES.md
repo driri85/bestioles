@@ -1545,3 +1545,20 @@ person_id	animals_id
 La ligne `update` est **identique** à celle de l'étape 10 : Hibernate écrit toujours toutes les colonnes. La différence est dans les valeurs. `modifier` part de l'entité chargée en base et ne change que le prénom, le nom et l'âge : `login`, `mdp` et `active` sont réécrits avec leur valeur actuelle, et `animals` n'est pas touché, donc `person_animals` non plus.
 
 Dans `PersonForm`, `age` est `@NotNull` pour qu'un `PUT` qui l'oublie soit refusé au lieu de l'effacer.
+
+## Pour aller plus loin tp 09
+
+`Person` est annotée `@DynamicUpdate`. Test sur le port 8099.
+
+Léa avait déjà 25 ans : rejouer le même `PUT` répond `200` sans aucun `update`, puisque rien ne change. J'ai donc remis 23, puis rejoué `"age":25` → `200` :
+
+```
+sans @DynamicUpdate : Hibernate: update person set active=?,age=?,firstname=?,lastname=?,login=?,mdp=? where id=?
+avec @DynamicUpdate : Hibernate: update person set age=? where id=?
+```
+
+Login, mot de passe, `active` et adoptions sont intacts. Les deux `select` qui précèdent sont les mêmes qu'à l'étape 11.
+
+**Ce qu'on y gagne.** Seules les colonnes modifiées sont écrites. Le journal montre ce qui a vraiment changé, et si une autre transaction désactive le compte pendant ce `PUT`, on ne réécrit plus l'ancienne valeur de `active` par-dessus.
+
+**Ce qu'on y perd.** Hibernate doit construire la requête à chaque écriture au lieu de la préparer une fois au démarrage. Les requêtes varient selon les champs modifiés, donc le cache des requêtes préparées et les écritures par lots servent moins. Et ce n'est pas un contrôle de concurrence : deux modifications de la même colonne s'écrasent toujours (il faudrait `@Version`).

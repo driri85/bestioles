@@ -2,6 +2,7 @@ package org.sebsy.bestioles.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -9,6 +10,7 @@ import java.util.Set;
 import static jakarta.persistence.GenerationType.IDENTITY;
 
 @Entity
+@DynamicUpdate
 public class Person{
     @Id@GeneratedValue(strategy = IDENTITY) private Integer id;
     private String firstname, lastname;

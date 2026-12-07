@@ -1848,3 +1848,66 @@ coût 14 : 1411 ms  1612 ms  1502 ms
 ```
 
 **Je retiens le coût 10** (le défaut, déjà en place). En Basic, le mot de passe accompagne chaque requête et il n'y a pas de session : le serveur refait un calcul BCrypt à **chaque requête authentifiée**, soit environ 105 ms de processeur ici. Au coût 12 ce serait environ 370 ms, au coût 14 environ 1,5 s. Un coût plus élevé ralentit davantage un attaquant, mais se justifierait surtout si le mot de passe n'était vérifié qu'à la connexion (jeton JWT ensuite).
+
+## TP 12
+
+###  1 : ce que les URL ne disent pas
+
+- Prédiction : `200` sur les animaux de Karim comme sur les siens. Conforme.
+- Règle qui a répondu : `.anyRequest().authenticated()` (`/api/personnes/{id}` ne couvre pas `/{login}/animaux`).
+- À comparer : le nom du compte authentifié (`authentication.name`) et le `{login}` demandé.
+
+```
+curl -i -u lmartin:lea-2026 localhost:8081/api/personnes/kbenali/animaux   HTTP/1.1 200
+curl -i -u lmartin:lea-2026 localhost:8081/api/personnes/lmartin/animaux   HTTP/1.1 200
+```
+
+###  2 : la règle sur le service
+
+| Requête | Compte | attendu | obtenu |
+| ------- | ------ | ------- | ------ |
+| `/api/personnes/kbenali/animaux` | `lmartin` | 403, `application/json` par défaut, pas un `ProblemDetail` | 403, `application/json` |
+| `/api/personnes/kbenali/animaux` | `hlamarque` | 200 | 200 |
+| `/api/personnes/lmartin/animaux` | `lmartin` | 200 | 200 |
+| `/api/personnes/inconnu/animaux` | `hlamarque` | 404 | 404 |
+| `/api/personnes/inconnu/animaux` | `lmartin` | 403 | 403 |
+
+- Première ligne : classe nommée `org.springframework.security.authorization.AuthorizationDeniedException`. `ApiErrors` ne la traite pas, d'où le format par défaut.
+- Si Léa recevait `404` comme Henri, elle apprendrait que le login `inconnu` n'existe pas, et pourrait ainsi trouver les logins qui existent.
+
+```
+{"timestamp":"2026-12-07T09:35:47.193Z","status":403,"error":"Forbidden","trace":"org.springframework.security.authorization.AuthorizationDeniedException: Access Denied\n\tat org.springframework.security.authorization.method.ThrowingMethodAuthorizationDeniedHandler.handleDeniedInvocation(…
+```
+
+###  3 : une API sans session
+
+- Prédiction : seul `Set-Cookie` disparaît. Conforme.
+- En-tête disparu : `Set-Cookie: JSESSIONID=…`.
+
+Avant :
+```
+HTTP/1.1 401 
+Set-Cookie: JSESSIONID=CE7DFB71FC2D45D2F2AF63D2DC6B619B; Path=/; HttpOnly
+WWW-Authenticate: Basic realm="Realm", charset="UTF-8"
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Length: 0
+Date: Mon, 07 Dec 2026 09:35:48 GMT
+```
+Après `STATELESS` :
+```
+HTTP/1.1 401 
+WWW-Authenticate: Basic realm="Realm", charset="UTF-8"
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Length: 0
+Date: Mon, 07 Dec 2026 09:36:14 GMT
+```

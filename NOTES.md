@@ -2052,3 +2052,24 @@ WWW-Authenticate: Bearer error="invalid_token", error_description="An error occu
 HTTP/1.1 401 
 WWW-Authenticate: Bearer error="invalid_token", error_description="An error occurred while attempting to decode the Jwt: Signed JWT rejected: Invalid signature", error_uri="https://tools.ietf.org/html/rfc6750#section-3.1", resource_metadata="http://localhost:8081/.well-known/oauth-protected-resource"
 ```
+
+## Pour aller plus loin tp 13
+
+### La durée de vie réelle d'un jeton
+
+Prédiction : avec `DUREE` à 5 secondes, `200` après 10 s et `401` après 70 s. Conforme.
+
+Après 10 s (expiré depuis 5 s) :
+```
+HTTP/1.1 200 
+[{"id":2,"name":"Mia","sex":"F","color":"Noir","espece":"Chat"},{"id":1,"name":"Rex","sex":"M","color":"Fauve","espece":"Chien"}]
+```
+Après 70 s (expiré depuis 65 s) :
+```
+HTTP/1.1 401 
+WWW-Authenticate: Bearer error="invalid_token", error_description="An error occurred while attempting to decode the Jwt: Jwt expired at 2026-12-07T10:19:26Z", error_uri="https://tools.ietf.org/html/rfc6750#section-3.1", resource_metadata="http://localhost:8081/.well-known/oauth-protected-resource"
+```
+
+**Conclusion :** un jeton vit plus longtemps que son `exp`. Spring Security tolère par défaut **60 secondes** d'écart d'horloge (`JwtTimestampValidator`), donc la durée réelle est la durée choisie plus environ une minute. Négligeable sur 1 h, mais pas sur 5 s.
+
+La durée est remise à **1 h**, le choix de l'étape 6.

@@ -1822,3 +1822,29 @@ b  lmartin:faux       org.springframework.security.authentication.BadCredentials
 c  srossi:sofia-2026  org.springframework.security.authentication.DisabledException: Le compte utilisateur est désactivé
    srossi:faux        org.springframework.security.authentication.DisabledException: Le compte utilisateur est désactivé
 ```
+
+## Pour aller plus loin tp 11
+
+### Les en-têtes ajoutés
+
+Une réponse du TP 10 ne portait que `Content-Type`, `Content-Length` (ou `Transfer-Encoding`) et `Date`. Le `200` de l'étape 1 ajoute :
+
+| En-tête | D'après la diapo « Des en-têtes de sécurité » |
+| ------- | --------------------------------------------- |
+| `X-Content-Type-Options: nosniff` | contre le navigateur qui devine un type et exécute un fichier comme script |
+| `X-Frame-Options: DENY` | contre le clickjacking : la page chargée dans un cadre invisible |
+| `Cache-Control: no-cache, no-store, max-age=0, must-revalidate` | contre une réponse privée gardée dans un cache partagé |
+| `X-XSS-Protection: 0` | désactive un filtre de navigateur obsolète, qui créait des failles |
+| `Pragma: no-cache`, `Expires: 0` | pas cités par la diapo ; même rôle que `Cache-Control`, pour les anciens caches |
+
+### Le coût de BCrypt
+
+`Mesurer.java` (hors du projet), un appel de chauffe avant chaque mesure, trois passages sur un i5-1135G7 :
+
+```
+coût 10 : 189 ms   107 ms   104 ms
+coût 12 : 651 ms   366 ms   369 ms
+coût 14 : 1411 ms  1612 ms  1502 ms
+```
+
+**Je retiens le coût 10** (le défaut, déjà en place). En Basic, le mot de passe accompagne chaque requête et il n'y a pas de session : le serveur refait un calcul BCrypt à **chaque requête authentifiée**, soit environ 105 ms de processeur ici. Au coût 12 ce serait environ 370 ms, au coût 14 environ 1,5 s. Un coût plus élevé ralentit davantage un attaquant, mais se justifierait surtout si le mot de passe n'était vérifié qu'à la connexion (jeton JWT ensuite).

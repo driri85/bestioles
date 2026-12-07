@@ -1360,3 +1360,126 @@ Date: Mon, 07 Dec 2026 08:45:55 GMT
 Un client qui demande du HTML est redirigé vers l'explorateur (`200`, `text/html`). Sans cet en-tête, `/api` répond toujours en `application/vnd.hal+json`.
 
 Chemin des liens jusqu'aux animaux d'une personne : `/api` → `persons` → `/api/persons/2` → `animals` (`/api/persons/2/animals`) : Rex (Chien), Mia (Chat).
+
+## TP 09
+
+### Pourquoi `modifier` ne fait pas de `save` (étape 2)
+
+`modifier` est `@Transactional` et l'animal chargé par `findById` est une entité gérée. À la validation de la transaction, Hibernate compare son état à celui du chargement et écrit lui-même l'`update` (*dirty checking*). Un `save` n'ajouterait rien.
+
+### Étape 4 : cohabitation avec Spring Data REST
+
+Prédiction, écrite avant de lancer : l'application démarre. Le contrôleur passe avant Data REST sur les URL qu'il déclare.
+
+| Requête | Qui répond | Réponse attendue |
+|---|---|---|
+| `GET /api/animaux/1` | `AnimalController` | `200`, un `AnimalDto` |
+| `GET /api/animaux?page=0&size=2` | `AnimalController` | `200`, tous les animaux (pagination ignorée) |
+| `GET /api/animaux/search` | `AnimalController` (`/{id}`) | `400`, `search` n'est pas un entier |
+| `GET /api` | Data REST | `200`, les liens |
+| `PATCH /api/persons/3` | Data REST | `200`, le login devient `pirate` |
+
+Obtenu : conforme à la prédiction sur les cinq lignes.
+
+`GET /api/animaux/1` → `200`
+```
+{"id":1,"name":"Rex","sex":"M","color":"Fauve","espece":"Chien"}
+```
+`GET /api/animaux?page=0&size=2` → `200`, les 7 animaux
+```
+[{"id":3,"name":"Caramel","sex":"M","color":"Roux","espece":"Lapin"},{"id":2,"name":"Mia","sex":"F","color":"Noir","espece":"Chat"},…
+```
+`GET /api/animaux/search` → `400`
+```
+{"timestamp":"2026-12-07T08:53:30.720Z","status":400,"error":"Bad Request","trace":"org.springframework.web.method.annotation.MethodArgumentTypeMismatchException: Method parameter 'id': Failed to convert value of type 'java.lang.String' to required type 'java.lang.Integer'; …
+```
+`GET /api` → `200`
+```
+{
+  "_links" : {
+    "persons" : {
+      "href" : "http://localhost:8099/api/persons{?page,size,sort*}",
+      "templated" : true
+    }, …
+```
+`PATCH /api/persons/3` → `200`
+```
+{
+  …
+  "firstname" : "Karim",
+  "lastname" : "Benali",
+  "login" : "pirate",
+  …
+```
+
+Conclusion : le client a deux API mélangées sous `/api`, avec des formats différents, et c'est l'URL qui décide laquelle répond. Tout ce que les contrôleurs ne redéfinissent pas reste ouvert par Data REST : n'importe qui peut encore changer le login de Karim.
+
+(Tests sur le port 8099, le 8081 étant occupé.)
+
+### Étape 5 : `detection-strategy=annotated`
+
+`GET /api` → `200`
+```
+{
+  "_links" : {
+    "animaux" : {
+      "href" : "http://localhost:8099/api/animaux{?page,size,sort*,projection}",
+      "templated" : true
+    },
+    "profile" : {
+      "href" : "http://localhost:8099/api/profile"
+    }
+  }
+}
+```
+`GET /api/persons/2` → `404`
+```
+{"timestamp":"2026-12-07T08:53:47.578Z","status":404,"error":"Not Found","trace":"org.springframework.web.servlet.resource.NoResourceFoundException: No static resource api/persons/2 for request '/api/persons/2'.…
+```
+`GET /api/profile` → `200`
+```
+{
+  "_links" : {
+    "self" : {
+      "href" : "http://localhost:8099/api/profile"
+    },
+    "animaux" : {
+      "href" : "http://localhost:8099/api/profile/animaux"
+    }
+  }
+}
+```
+
+### Étape 6 : retrait de Spring Data REST
+
+`./mvnw clean compile`, juste après le retrait des deux dépendances : **9 erreurs de compilation dans 6 fichiers** (`AnimalRepository`, `PersonRepository`, `RoleRepository`, `AnimalEvents`, `AnimalResume`, `RestConfig`). J'ai aussi retiré le bloc `spring.data.rest` de `application.yaml`.
+
+La règle « un animal a un nom » vit maintenant dans `AnimalForm` (`@NotBlank` sur `name`), appliquée par `@Valid` au `POST` et au `PUT` : un nom vide reçoit `400`.
+
+Le retrait vaut mieux que `annotated`, parce que cette stratégie laisse `AnimalRepository` exporté : ses recherches et ses écritures non couvertes par le contrôleur (`PATCH`) resteraient publiques et contourneraient `AnimalForm`. Elle publie aussi toujours `/api` et `/api/profile`. Sans Data REST, seules les URL écrites dans les contrôleurs existent.
+
+### Étape 7 : les codes
+
+Base neuve (`docker compose down -v`). Prédiction écrite avant d'exécuter :
+
+| Requête | Prédit | Obtenu |
+|---|---|---|
+| `GET /api/animaux/1` | `200` | `200` |
+| `POST /api/animaux` (Filou) | `201` | `201` |
+| `DELETE /api/animaux/<Filou>` | `204` | `204` |
+| `GET /api/animaux/99` | `404` | `404` |
+| `DELETE /api/animaux/99` | `404` | `404` |
+| `DELETE /api/animaux/1` | `500` | `500` |
+
+`POST` de Filou :
+```
+HTTP/1.1 201 
+Location: http://localhost:8099/api/animaux/8
+Content-Type: application/json
+
+{"id":8,"name":"Filou","sex":"M","color":"Gris","espece":"Chien"}
+```
+
+**La réponse qui contredit encore le cours : `DELETE /api/animaux/1` → `500` au lieu de `409`.** Rex est adopté par Léa, donc la clé étrangère de `person_animals` refuse la suppression et la `DataIntegrityViolationException` remonte telle quelle. Elle attend le TP 10, où un `@RestControllerAdvice` la traduira en `409` avec un `ProblemDetail`.
+
+`DELETE /api/animaux/99` répond bien `404` parce que `supprimer` charge l'animal avant de le supprimer : `deleteById` seul ignore un id inconnu et le contrôleur aurait répondu `204`.

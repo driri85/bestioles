@@ -69,6 +69,13 @@ public class Animal{
         this.species = species;
     }
 
+    public void modifier(String name, Sex sex, String color, Species species) {
+        this.name = name;
+        this.sex = sex;
+        this.color = color;
+        this.species = species;
+    }
+
     @Override
     public String toString() {
         return "Animal{" +

@@ -1648,3 +1648,82 @@ HTTP/1.1 204
 - la règle dépendrait du schéma : avec un `ON DELETE CASCADE`, l'adoption serait effacée sans erreur.
 
 La clé étrangère reste le dernier filet : une adoption enregistrée entre la vérification et la suppression donnerait encore un `500`.
+
+## Approfondissement-tp-10
+
+### Étape 6 : les contraintes
+
+Mon `PersonForm` du TP 09 portait déjà `@NotBlank`, `@Size(max = 50)` et `@PositiveOrZero`. Prédiction avec ce code : `400` aux deux `PUT`, Léa intacte. Obtenu, conforme (`detail` joue le rôle du `message`) :
+```
+400 {"detail":"Invalid request content.","status":400,"title":"Données invalides","erreurs":{"lastname":"la taille doit être comprise entre 0 et 50"}}
+400 {"detail":"Invalid request content.","status":400,"title":"Données invalides","erreurs":{"age":"doit être supérieur ou égal à 0","firstname":"ne doit pas être vide"}}
+GET {"id":2,"firstname":"Lea","lastname":"Martin","age":23,"animaux":["Mia","Rex"]}
+```
+
+Pour voir ce qui se passe sans contraintes, je les ai retirées le temps d'un essai :
+- premier `PUT` : `500`, `"message":"could not execute statement [(conn=5) Data too long for column 'lastname' at row 1] [update person set lastname=? where id=?]; SQL [update person set lastname=? where id=?]"`
+- second `PUT` : `200`, sans message ; `GET` renvoie `{"id":2,"firstname":"","lastname":"Martin","age":-5,"animaux":["Mia","Rex"]}`
+
+La base arrête un nom trop long (par un `500`), mais accepte un prénom vide et un âge négatif.
+
+### Étape 7 : alignement sur `V1__schema.sql`
+
+- `firstname`, `lastname` (`VARCHAR(50) NOT NULL`) : `@NotBlank @Size(max = 50)`.
+- `age` (`INT NULL`) : `@Min(0) @Max(130)`, et plus de `@NotNull`. Conséquence : un `PUT` sans `age` efface l'âge, ce qui est le sens d'un remplacement complet.
+- `AnimalForm` respecte déjà la règle (`name`, `sex`, `species_id` obligatoires, `color` facultative, longueurs de 50) : inchangé.
+
+Base neuve (`docker compose down -v`), les deux `PUT` rejoués répondent `400` (mêmes corps que ci-dessus) et Léa est intacte :
+```
+{"id":2,"firstname":"Lea","lastname":"Martin","age":23,"animaux":["Mia","Rex"]}
+```
+Bornes : `age` 131 → `400`, 130 → `200`, absent → `200` avec `"age":null`.
+
+### Étape 8 : le `400` par défaut (commit `b0542b7`)
+
+Lancé avec `./mvnw clean spring-boot:run` : sans `clean`, `target/` garderait `ApiErrors.class`.
+
+Avec les propriétés de devtools :
+```
+HTTP/1.1 400 
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 07 Dec 2026 09:08:49 GMT
+Connection: close
+
+{"timestamp":"2026-12-07T09:08:49.124Z","status":400,"error":"Bad Request","trace":"org.springframework.web.bind.MethodArgumentNotValidException: Validation failed for argument [0] in public org.springframework.http.ResponseEntity<org.sebsy.bestioles.service.AnimalDto> org.sebsy.bestioles.web.AnimalController.creer(org.sebsy.bestioles.service.AnimalForm) with 2 errors: [Field error in object 'animalForm' on field 'sex': rejected value [null]; codes [NotNull.animalForm.sex,NotNull.sex,NotNull.org.sebsy.bestioles.model.Sex,NotNull]; arguments [org.springframework.context.support.DefaultMessageSourceResolvable: codes [animalForm.sex,sex]; arguments []; default message [sex]]; default message [ne doit pas être nul]] [Field error in object 'animalForm' on field 'name': rejected value []; codes [NotBlank.animalForm.name,NotBlank.name,NotBlank.java.lang.String,NotBlank]; arguments [org.springframework.context.support.DefaultMessageSourceResolvable: codes [animalForm.name,name]; arguments []; default message [name]]; default message [ne doit pas être vide]] \n\tat org.springframework.web.servlet.mvc.method.annotation.RequestResponseBodyMethodProcessor.resolveArgument(RequestResponseBodyMethodProcessor.java:164)\n\tat org.springframework.web.method.support.HandlerMethodArgumentResolverComposite.resolveArgument(HandlerMethodArgumentResolverComposite.java:122)\n\tat org.springframework.web.method.support.InvocableHandlerMethod.getMethodArgumentValues(InvocableHandlerMethod.java:224)\n\tat org.springframework.web.method.support.InvocableHandlerMethod.invokeForRequest(InvocableHandlerMethod.java:174)\n\tat org.springframework.web.servlet.mvc.method.annotation.ServletInvocableHandlerMethod.invokeAndHandle(ServletInvocableHandlerMethod.java:117)\n\tat org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.invokeHandlerMethod(RequestMappingHandlerAdapter.java:938)\n\tat org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.handleInternal(RequestMappingHandlerAdapter.java:857)\n\tat org.springframework.web.servlet.mvc.method.AbstractHandlerMethodAdapter.handle(AbstractHandlerMethodAdapter.java:86)\n\tat org.springframework.web.servlet.DispatcherServlet.doDispatch(DispatcherServlet.java:963)\n\tat org.springframework.web.servlet.DispatcherServlet.doService(DispatcherServlet.java:866)\n\tat org.springframework.web.servlet.FrameworkServlet.processRequest(FrameworkServlet.java:1001)\n\tat org.springframework.web.servlet.FrameworkServlet.doPost(FrameworkServlet.java:913)\n\tat jakarta.servlet.http.HttpServlet.service(HttpServlet.java:649)\n\tat org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:872)\n\tat jakarta.servlet.http.HttpServlet.service(HttpServlet.java:710)\n\tat org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:132)\n\tat org.apache.tomcat.websocket.server.WsFilter.doFilter(WsFilter.java:59)\n\tat org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:111)\n\tat org.springframework.web.filter.RequestContextFilter.doFilterInternal(RequestContextFilter.java:100)\n\tat org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)\n\tat org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:111)\n\tat org.springframework.web.filter.FormContentFilter.doFilterInternal(FormContentFilter.java:93)\n\tat org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)\n\tat org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:111)\n\tat org.springframework.web.filter.ServerHttpObservationFilter.doFilterInternal(ServerHttpObservationFilter.java:113)\n\tat org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)\n\tat org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:111)\n\tat org.springframework.web.filter.CharacterEncodingFilter.doFilterInternal(CharacterEncodingFilter.java:199)\n\tat org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)\n\tat org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:111)\n\tat org.apache.catalina.core.StandardWrapperValve.invoke(StandardWrapperValve.java:164)\n\tat org.apache.catalina.core.StandardContextValve.invoke(StandardContextValve.java:77)\n\tat org.apache.catalina.authenticator.AuthenticatorBase.invoke(AuthenticatorBase.java:540)\n\tat org.apache.catalina.core.StandardHostValve.invoke(StandardHostValve.java:115)\n\tat org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:86)\n\tat org.apache.catalina.core.StandardEngineValve.invoke(StandardEngineValve.java:71)\n\tat org.apache.catalina.connector.CoyoteAdapter.service(CoyoteAdapter.java:347)\n\tat org.apache.coyote.http11.Http11Processor.service(Http11Processor.java:411)\n\tat org.apache.coyote.AbstractProcessorLight.process(AbstractProcessorLight.java:71)\n\tat org.apache.coyote.AbstractProtocol$ConnectionHandler.process(AbstractProtocol.java:1308)\n\tat org.apache.tomcat.util.net.NioEndpoint$SocketProcessor.doRun(NioEndpoint.java:2202)\n\tat org.apache.tomcat.util.net.SocketProcessorBase.run(SocketProcessorBase.java:74)\n\tat org.apache.tomcat.util.threads.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:947)\n\tat org.apache.tomcat.util.threads.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:481)\n\tat org.apache.tomcat.util.threads.TaskThread$WrappingRunnable.run(TaskThread.java:74)\n\tat java.base/java.lang.Thread.run(Thread.java:1527)\n","message":"Validation failed for object='animalForm'. Error count: 2","errors":[{"objectName":"animalForm","field":"sex","rejectedValue":null,"codes":["NotNull.animalForm.sex","NotNull.sex","NotNull.org.sebsy.bestioles.model.Sex","NotNull"],"arguments":[{"arguments":null,"code":"sex","codes":["animalForm.sex","sex"],"defaultMessage":"sex"}],"bindingFailure":false,"code":"NotNull","defaultMessage":"ne doit pas être nul"},{"objectName":"animalForm","field":"name","rejectedValue":"","codes":["NotBlank.animalForm.name","NotBlank.name","NotBlank.java.lang.String","NotBlank"],"arguments":[{"arguments":null,"code":"name","codes":["animalForm.name","name"],"defaultMessage":"name"}],"bindingFailure":false,"code":"NotBlank","defaultMessage":"ne doit pas être vide"}],"path":"/api/animaux"}
+```
+
+Avec `--spring.devtools.add-properties=false` :
+```
+HTTP/1.1 400 
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 07 Dec 2026 09:09:02 GMT
+Connection: close
+
+{"timestamp":"2026-12-07T09:09:02.391Z","status":400,"error":"Bad Request","path":"/api/animaux"}
+```
+
+**Différence :** devtools force l'inclusion de la trace, du message et du détail des erreurs dans la réponse, ce que Spring Boot n'inclut pas par défaut.
+
+En production, le client verra la **seconde** : devtools est désactivé quand on lance le jar. Il ne saura donc pas quel champ est fautif, d'où l'intérêt d'`ApiErrors`.
+
+### Étape 9 : retrait de `problemdetails.enabled`
+
+Prédiction : rien ne change. Obtenu, conforme :
+```
+400 application/problem+json {"detail":"Invalid request content.","status":400,"title":"Données invalides","erreurs":{"name":"ne doit pas être vide","sex":"ne doit pas être nul"}}
+404 application/problem+json {"detail":"Aucun animal d'identifiant 99","status":404,"title":"Animal introuvable","type":"https://bestioles.sebsy.org/erreurs/animal-introuvable"}
+```
+La propriété sert seulement à créer un `ResponseEntityExceptionHandler` par défaut, et seulement s'il n'en existe pas déjà un. `ApiErrors` en est un : il traite les exceptions de Spring MVC, et ses `@ExceptionHandler` traitent les nôtres.
+
+### Étape 10 : `"sex":"X"`
+
+Prédiction : `400` sans `erreurs`. Obtenu :
+```
+HTTP/1.1 400
+Content-Type: application/problem+json
+
+{"detail":"Failed to read request","status":400,"title":"Bad Request"}
+```
+Jackson ne peut pas convertir `"X"` en `Sex` (`M` ou `F`) et lève `HttpMessageNotReadableException`. L'`AnimalForm` n'est jamais construit, donc `@Valid` ne s'exécute pas et `handleMethodArgumentNotValid`, seul à ajouter `erreurs`, n'est pas appelé.

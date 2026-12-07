@@ -548,7 +548,7 @@ findByLatinNameContainingIgnoreCase("%") = 0
 | 3 | findBySpeciesCommonName("Chat", PageRequest.of(0, 2))  | 2              |3 (paramètre 2)|
 
 
-À l'étape 4, la valeur est 3 et non 2 parce que la méthode rend un Slice. Un Slice n'a pas de total, donc Spring Data ne lance pas de count. Il doit pourtant renseigner hasNext(). Il demande
+À l' 4, la valeur est 3 et non 2 parce que la méthode rend un Slice. Un Slice n'a pas de total, donc Spring Data ne lance pas de count. Il doit pourtant renseigner hasNext(). Il demande
 donc à la base une ligne de plus que la taille de page, soit 2 + 1 = 3. S'il en revient 3, il garde les 2 premières pour le contenu et la troisième sert seulement de témoin : hasNext() == true.
 S'il en revient 2 ou moins, il n'y a pas de suite.
 
@@ -585,9 +585,9 @@ Hibernate: select s1_0.common_name,count(a1_0.id) from animal a1_0 join species 
 Désormais, à nombre égal, les espèces sont triées par nom croissant : l'ordre est total et toujours le même (Chien avant Lapin). La clé de départage doit être unique pour que l'ordre soit total ; commonName l'est ici car c'est aussi la clé du group by.
 
 10:
-Ça lève bien une LazyInitializationException. Voici ce qu'affiche le banc (étape 5 de DemoPages) :
+Ça lève bien une LazyInitializationException. Voici ce qu'affiche le banc ( 5 de DemoPages) :
 
->>> étape 5 · findBySpeciesCommonName(Lapin) puis animal.getSpecies().getCommonName()
+>>>  5 · findBySpeciesCommonName(Lapin) puis animal.getSpecies().getCommonName()
 Hibernate: select a1_0.id,a1_0.color,a1_0.name,a1_0.sex,a1_0.species_id from animal a1_0 join species s1_0 on s1_0.id=a1_0.species_id where s1_0.common_name=?
 lapins lus : 2
 exception : org.hibernate.LazyInitializationException : Could not initialize proxy [org.sebsy.bestioles.model.Species#3] - no session
@@ -609,25 +609,25 @@ Corrections possibles, non appliquées
 
 11:
 
->>> étape 6 · findBySex(M) — @EntityGraph(species)
+>>>  6 · findBySex(M) — @EntityGraph(species)
 Hibernate: select a1_0.id,a1_0.color,a1_0.name,a1_0.sex,a1_0.species_id,s1_0.id,s1_0.common_name,s1_0.latin_name from animal a1_0 join species s1_0 on s1_0.id=a1_0.species_id where a1_0.sex=?
 Rex -> Chien
 Caramel -> Lapin
 Oscar -> Chien
 Tigrou -> Chat
 
-Requêtes comptées : 1. Les 4 mâles sont lus, et leur espèce s'affiche sans exception, alors que la même lecture sans @EntityGraph échouait à l'étape 5.
+Requêtes comptées : 1. Les 4 mâles sont lus, et leur espèce s'affiche sans exception, alors que la même lecture sans @EntityGraph échouait à l' 5.
 
 Ce qui fait la différence dans la liste des colonnes. Après a1_0.species_id viennent s1_0.id, s1_0.common_name, s1_0.latin_name. Ce sont les colonnes de species elles-mêmes. Hibernate les
 ramène et construit l'espèce déjà initialisée dans chaque animal, au lieu d'un proxy vide.
 
-Les requêtes de l'étape 5 et du TP 05 ont aussi une jointure sur species, mais leur select s'arrête à a1_0.species_id. Leur jointure ne servait qu'au where, et l'espèce restait un proxy <lazy>.
+Les requêtes de l' 5 et du TP 05 ont aussi une jointure sur species, mais leur select s'arrête à a1_0.species_id. Leur jointure ne servait qu'au where, et l'espèce restait un proxy <lazy>.
 
-Votre prémisse ne correspond pas à ce que j'ai sous les yeux. Je n'ai pas trouvé de SQL de l'étape 10 qui joigne species. Celui de findBySex(F, PageRequest.of(0, 2)), affiché plus haut dans
+Votre prémisse ne correspond pas à ce que j'ai sous les yeux. Je n'ai pas trouvé de SQL de l' 10 qui joigne species. Celui de findBySex(F, PageRequest.of(0, 2)), affiché plus haut dans
 cette conversation, ne contenait aucune jointure :
 select a1_0.id,a1_0.color,a1_0.name,a1_0.sex,a1_0.species_id from animal a1_0 where a1_0.sex=? limit ?
-Cette variante ne charge pas l'espèce non plus. La jointure sur species était dans l'étape 11, findBySpeciesCommonName avec un tri sur species.commonName, et il n'y avait là aussi aucune
-colonne de species dans le select. L'étape 10 de votre NOTES.md n'est peut-être pas celle que je vois, ou vous pensiez à la 11. Dites-moi laquelle, si c'est une autre.
+Cette variante ne charge pas l'espèce non plus. La jointure sur species était dans l' 11, findBySpeciesCommonName avec un tri sur species.commonName, et il n'y avait là aussi aucune
+colonne de species dans le select. L' 10 de votre NOTES.md n'est peut-être pas celle que je vois, ou vous pensiez à la 11. Dites-moi laquelle, si c'est une autre.
 
 Les deux findBySex coexistent sans conflit : celle-ci n'a qu'un paramètre, l'autre en a deux (Pageable en plus) et n'a pas de @EntityGraph.
 
@@ -635,14 +635,14 @@ Les deux findBySex coexistent sans conflit : celle-ci n'a qu'un paramètre, l'au
 
 Page, Slice ou List ?
 
-- Écran d'administration des personnes (« page 3 sur 12 ») : Page, car c'est le seul des trois qui connaît le total (getTotalPages()), et j'ai mesuré que ce total coûte une requête de plus, un `select count(...)` à côté du select avec `limit` (2 lignes `Hibernate:` à l'étape 1 de findByAgeLessThan(40, …), total=3, pages=2) ; ce coût est justifié puisque l'écran affiche le nombre de pages.
-- Fil d'animaux de l'application mobile (la suite se charge en bas) : Slice, car il suffit de savoir s'il y a une suite (hasNext()), sans total : j'ai mesuré qu'il n'y a pas de `count` (1 seule ligne `Hibernate:` à l'étape 4) et que Spring Data lit une ligne de plus que la page (`limit` lié à 3 pour une page de 2) pour répondre à hasNext().
-- Liste déroulante des espèces du formulaire d'ajout : List, car il n'y a que 3 espèces (Chat, Chien, Lapin), toutes nécessaires dans la liste, donc ni page, ni total, ni suite à calculer : une seule requête sans `limit` (comme `findAllOrderByCommonName()`, un `select` trié par nom, et `findAll(Pageable.unpaged())` n'ajoutait ni limit ni count à l'étape 9).
+- Écran d'administration des personnes (« page 3 sur 12 ») : Page, car c'est le seul des trois qui connaît le total (getTotalPages()), et j'ai mesuré que ce total coûte une requête de plus, un `select count(...)` à côté du select avec `limit` (2 lignes `Hibernate:` à l' 1 de findByAgeLessThan(40, …), total=3, pages=2) ; ce coût est justifié puisque l'écran affiche le nombre de pages.
+- Fil d'animaux de l'application mobile (la suite se charge en bas) : Slice, car il suffit de savoir s'il y a une suite (hasNext()), sans total : j'ai mesuré qu'il n'y a pas de `count` (1 seule ligne `Hibernate:` à l' 4) et que Spring Data lit une ligne de plus que la page (`limit` lié à 3 pour une page de 2) pour répondre à hasNext().
+- Liste déroulante des espèces du formulaire d'ajout : List, car il n'y a que 3 espèces (Chat, Chien, Lapin), toutes nécessaires dans la liste, donc ni page, ni total, ni suite à calculer : une seule requête sans `limit` (comme `findAllOrderByCommonName()`, un `select` trié par nom, et `findAll(Pageable.unpaged())` n'ajoutait ni limit ni count à l' 9).
 
 
 Pour aller plus loin:
 
->>> étape 1 · findByAgeLessThan(40, PageRequest.of(0, 2, Sort.by(firstname)))
+>>>  1 · findByAgeLessThan(40, PageRequest.of(0, 2, Sort.by(firstname)))
 Hibernate: select ... from person p1_0 where p1_0.age<? order by p1_0.firstname limit ?
 binding (1) <- [40]    binding (2) <- [3]
 contenu=[Karim Benali (35), Lea Martin (23)] · hasNext=true
@@ -657,7 +657,7 @@ Le contenu reste identique. Il reste hasNext(), qui vaut true : il y a une perso
 
 Pour que le banc compile, j'ai dû changer le type de la variable. Slice n'a pas getTotalPages(), donc la ligne affichée montre hasNext=true à la place de pages=2 · total=3.
 
-L'étape 2 appelle la même méthode, donc elle est passée en Slice aussi. Elle affiche hasNext=false, et son limit lié est maintenant 11 au lieu de 10 : la même ligne de plus est lue. Là, il n'y
+L' 2 appelle la même méthode, donc elle est passée en Slice aussi. Elle affiche hasNext=false, et son limit lié est maintenant 11 au lieu de 10 : la même ligne de plus est lue. Là, il n'y
 avait pas de count avant non plus, car la page n'était pas pleine.
 
 J'ai aussi supprimé deux imports en double dans PersonRepository. Ils étaient déjà là avant mon changement, et ils n'empêchaient pas de compiler.
@@ -792,7 +792,7 @@ La ligne du `Notifier` apparaît avant la ligne `insert` : l'insert n'est envoy�
 
 18:
 
-Sans `@Transactional` sur `RefugeService.desactiverSansAnimal()`, relancé en profil `adoption` sans remettre la base à zéro, l'application s'arrête dès la première étape (l'annotation est remise ensuite) :
+Sans `@Transactional` sur `RefugeService.desactiverSansAnimal()`, relancé en profil `adoption` sans remettre la base à zéro, l'application s'arrête dès la première  (l'annotation est remise ensuite) :
 
 ```shell
 org.springframework.dao.InvalidDataAccessApiUsageException: No active transaction for update or delete query
@@ -806,7 +806,7 @@ Le fragment n'ouvre pas de transaction lui-même : un `UPDATE` en masse par l'`E
 
 8 (reprise de l'expérience `retirerEmployePuisEchouer()`) :
 
-Pour rendre l'étape entièrement annulable sans changer le type de l'exception, l'annotation devient `@Transactional(rollbackFor = Exception.class)` : par défaut, Spring n'annule que sur `RuntimeException` et `Error`, et une `Exception` contrôlée provoquait un commit. Relancé sur une base neuve (`docker compose down -v`, profil `transactions`) :
+Pour rendre l' entièrement annulable sans changer le type de l'exception, l'annotation devient `@Transactional(rollbackFor = Exception.class)` : par défaut, Spring n'annule que sur `RuntimeException` et `Error`, et une `Exception` contrôlée provoquait un commit. Relancé sur une base neuve (`docker compose down -v`, profil `transactions`) :
 
 ```shell
 === count 3 (avant tout) [Role{id=3, label='ROLE_ADMIN'}, Role{id=1, label='ROLE_EMPLOYE'}, Role{id=2, label='ROLE_USER'}]
@@ -1363,11 +1363,11 @@ Chemin des liens jusqu'aux animaux d'une personne : `/api` → `persons` → `/a
 
 ## TP 09
 
-### Pourquoi `modifier` ne fait pas de `save` (étape 2)
+### Pourquoi `modifier` ne fait pas de `save` ( 2)
 
 `modifier` est `@Transactional` et l'animal chargé par `findById` est une entité gérée. À la validation de la transaction, Hibernate compare son état à celui du chargement et écrit lui-même l'`update` (*dirty checking*). Un `save` n'ajouterait rien.
 
-### Étape 4 : cohabitation avec Spring Data REST
+### 4 : cohabitation avec Spring Data REST
 
 Prédiction, écrite avant de lancer : l'application démarre. Le contrôleur passe avant Data REST sur les URL qu'il déclare.
 
@@ -1416,7 +1416,7 @@ Conclusion : le client a deux API mélangées sous `/api`, avec des formats diff
 
 (Tests sur le port 8099, le 8081 étant occupé.)
 
-### Étape 5 : `detection-strategy=annotated`
+###  5 : `detection-strategy=annotated`
 
 `GET /api` → `200`
 ```
@@ -1450,7 +1450,7 @@ Conclusion : le client a deux API mélangées sous `/api`, avec des formats diff
 }
 ```
 
-### Étape 6 : retrait de Spring Data REST
+###  6 : retrait de Spring Data REST
 
 `./mvnw clean compile`, juste après le retrait des deux dépendances : **9 erreurs de compilation dans 6 fichiers** (`AnimalRepository`, `PersonRepository`, `RoleRepository`, `AnimalEvents`, `AnimalResume`, `RestConfig`). J'ai aussi retiré le bloc `spring.data.rest` de `application.yaml`.
 
@@ -1458,7 +1458,7 @@ La règle « un animal a un nom » vit maintenant dans `AnimalForm` (`@NotBlank`
 
 Le retrait vaut mieux que `annotated`, parce que cette stratégie laisse `AnimalRepository` exporté : ses recherches et ses écritures non couvertes par le contrôleur (`PATCH`) resteraient publiques et contourneraient `AnimalForm`. Elle publie aussi toujours `/api` et `/api/profile`. Sans Data REST, seules les URL écrites dans les contrôleurs existent.
 
-### Étape 7 : les codes
+###  7 : les codes
 
 Base neuve (`docker compose down -v`). Prédiction écrite avant d'exécuter :
 
@@ -1488,7 +1488,7 @@ Content-Type: application/json
 
 Tests sur le port 8099, le 8081 étant occupé.
 
-### Étape 9 : `GET` naïf
+###  9 : `GET` naïf
 
 Prédiction : `500`. Jackson sérialise l'entité hors transaction et touche `animals`, chargée en `LAZY`.
 
@@ -1497,7 +1497,7 @@ Obtenu : `500`
 "message":"Could not write JSON: Cannot lazily initialize collection of role 'org.sebsy.bestioles.model.Person.animals' with key '2' (no session)"
 ```
 
-### Étape 10 : `PUT` naïf
+###  10 : `PUT` naïf
 
 Prédiction : l'`UPDATE` écrit toutes les colonnes (`active`, `age`, `firstname`, `lastname`, `login`, `mdp`). La base le refuse sur `login`, qui est `NOT NULL`.
 
@@ -1525,7 +1525,7 @@ Comme le corps porte un `id`, `save` fait un `merge` : il charge la personne et 
 
 La base est restée intacte après les deux essais.
 
-### Étape 11 : correction
+###  11 : correction
 
 `PUT /api/personnes/2` avec `"age":25` → `200`
 ```
@@ -1542,7 +1542,7 @@ person_id	animals_id
 2	2
 ```
 
-La ligne `update` est **identique** à celle de l'étape 10 : Hibernate écrit toujours toutes les colonnes. La différence est dans les valeurs. `modifier` part de l'entité chargée en base et ne change que le prénom, le nom et l'âge : `login`, `mdp` et `active` sont réécrits avec leur valeur actuelle, et `animals` n'est pas touché, donc `person_animals` non plus.
+La ligne `update` est **identique** à celle de l' 10 : Hibernate écrit toujours toutes les colonnes. La différence est dans les valeurs. `modifier` part de l'entité chargée en base et ne change que le prénom, le nom et l'âge : `login`, `mdp` et `active` sont réécrits avec leur valeur actuelle, et `animals` n'est pas touché, donc `person_animals` non plus.
 
 Dans `PersonForm`, `age` est `@NotNull` pour qu'un `PUT` qui l'oublie soit refusé au lieu de l'effacer.
 
@@ -1557,8 +1557,94 @@ sans @DynamicUpdate : Hibernate: update person set active=?,age=?,firstname=?,la
 avec @DynamicUpdate : Hibernate: update person set age=? where id=?
 ```
 
-Login, mot de passe, `active` et adoptions sont intacts. Les deux `select` qui précèdent sont les mêmes qu'à l'étape 11.
+Login, mot de passe, `active` et adoptions sont intacts. Les deux `select` qui précèdent sont les mêmes qu'à l' 11.
 
 **Ce qu'on y gagne.** Seules les colonnes modifiées sont écrites. Le journal montre ce qui a vraiment changé, et si une autre transaction désactive le compte pendant ce `PUT`, on ne réécrit plus l'ancienne valeur de `active` par-dessus.
 
 **Ce qu'on y perd.** Hibernate doit construire la requête à chaque écriture au lieu de la préparer une fois au démarrage. Les requêtes varient selon les champs modifiés, donc le cache des requêtes préparées et les écritures par lots servent moins. Et ce n'est pas un contrôle de concurrence : deux modifications de la même colonne s'écrasent toujours (il faudrait `@Version`).
+
+## tp-10
+
+###  1 : `problemdetails.enabled`
+
+Prédiction : `application/problem+json` pour le `POST` invalide, `application/json` pour `GET /api/animaux/99`.
+
+Obtenu, conforme :
+```
+HTTP/1.1 400
+Content-Type: application/problem+json
+
+{"detail":"Invalid request content.","status":400,"title":"Bad Request"}
+```
+```
+HTTP/1.1 404
+Content-Type: application/json
+
+{"timestamp":"2026-12-07T09:05:32.667Z","status":404,"error":"Not Found","trace":"org.sebsy.bestioles.service.AnimalNotFoundException: Aucun animal d'identifiant 99…
+```
+
+La propriété ajoute un gestionnaire (un `ResponseEntityExceptionHandler`) qui ne connaît que les exceptions de Spring MVC, dont celle de `@Valid`. `AnimalNotFoundException` est à nous : `@ResponseStatus` fixe son code, puis la réponse passe par `/error`, qui garde l'ancien format.
+
+###  2 : `ApiErrors`
+
+`curl -i localhost:8081/api/animaux/99`
+```
+HTTP/1.1 404
+Content-Type: application/problem+json
+
+{"detail":"Aucun animal d'identifiant 99","status":404,"title":"Animal introuvable","type":"https://bestioles.sebsy.org/erreurs/animal-introuvable"}
+```
+
+Les exceptions n'ont plus de `@ResponseStatus` : le service ne parle plus de HTTP, la traduction est dans la couche web.
+
+###  3 : le `400`
+
+`Accept-Language: fr`
+```
+HTTP/1.1 400
+Content-Type: application/problem+json
+
+{"detail":"Invalid request content.","status":400,"title":"Données invalides","erreurs":{"name":"ne doit pas être vide","sex":"ne doit pas être nul"}}
+```
+`Accept-Language: en`
+```
+HTTP/1.1 400
+Content-Type: application/problem+json
+
+{"detail":"Invalid request content.","status":400,"title":"Données invalides","erreurs":{"name":"must not be blank","sex":"must not be null"}}
+```
+Sans en-tête
+```
+HTTP/1.1 400
+Content-Type: application/problem+json
+
+{"detail":"Invalid request content.","status":400,"title":"Données invalides","erreurs":{"name":"ne doit pas être vide","sex":"ne doit pas être nul"}}
+```
+
+Sans en-tête, la langue est celle de la **JVM du serveur**, qui reprend celle de ma machine (`fr_FR.UTF-8`). Vérifié en relançant avec `-Duser.language=en -Duser.country=US` : la même requête répond `must not be blank`. La réponse dépend donc de la machine qui héberge l'application (`spring.web.locale` permet de fixer ce défaut).
+
+Seuls les messages de validation suivent la langue demandée : `title` est écrit en dur en français, et `detail` reste le texte anglais de Spring.
+
+###  4 : le `409`
+
+`DELETE /api/animaux/1`
+```
+HTTP/1.1 409
+Content-Type: application/problem+json
+
+{"detail":"Impossible de supprimer Rex : cet animal a au moins un propriétaire","status":409,"title":"Animal adopté","type":"https://bestioles.sebsy.org/erreurs/animal-adopte"}
+```
+`DELETE /api/animaux/3`
+```
+HTTP/1.1 204
+```
+
+**Table interrogée :** `person_animals` (par `aUnProprietaire`, jointe à `person`).
+
+**Pourquoi ne pas attraper l'erreur de clé étrangère :**
+- `DataIntegrityViolationException` couvre toutes les contraintes (login en double, colonne `NOT NULL`…) : répondre « Animal adopté » à chacune serait faux ;
+- elle ne donne pas le nom de l'animal, et son message expose du SQL ;
+- elle n'arrive qu'à l'écriture, alors que le refus doit la précéder ;
+- la règle dépendrait du schéma : avec un `ON DELETE CASCADE`, l'adoption serait effacée sans erreur.
+
+La clé étrangère reste le dernier filet : une adoption enregistrée entre la vérification et la suppression donnerait encore un `500`.

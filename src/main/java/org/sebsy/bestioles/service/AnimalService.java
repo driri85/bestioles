@@ -51,7 +51,11 @@ public class AnimalService {
     @Transactional
     public void supprimer(Integer id) {
         // deleteById ignore un id inconnu : on charge d'abord pour répondre 404
-        animals.delete(charger(id));
+        Animal animal = charger(id);
+        if (animals.aUnProprietaire(animal)) {
+            throw new AnimalAdopteException(animal.getName());
+        }
+        animals.delete(animal);
     }
 
     private Animal charger(Integer id) {

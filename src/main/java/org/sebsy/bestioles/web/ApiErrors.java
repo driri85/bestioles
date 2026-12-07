@@ -2,6 +2,7 @@ package org.sebsy.bestioles.web;
 
 import org.sebsy.bestioles.service.AnimalAdopteException;
 import org.sebsy.bestioles.service.AnimalNotFoundException;
+import org.sebsy.bestioles.service.EspeceInconnueException;
 import org.sebsy.bestioles.service.PersonNotFoundException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -37,6 +38,11 @@ public class ApiErrors extends ResponseEntityExceptionHandler {
     @ExceptionHandler(AnimalAdopteException.class)
     public ProblemDetail animalAdopte(AnimalAdopteException e) {
         return probleme(HttpStatus.CONFLICT, "animal-adopte", "Animal adopté", e);
+    }
+
+    @ExceptionHandler(EspeceInconnueException.class)
+    public ProblemDetail especeInconnue(EspeceInconnueException e) {
+        return probleme(HttpStatus.UNPROCESSABLE_CONTENT, "espece-inconnue", "Espèce inconnue", e);
     }
 
     @Override

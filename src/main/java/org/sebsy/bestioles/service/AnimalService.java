@@ -63,6 +63,10 @@ public class AnimalService {
     }
 
     private void appliquer(AnimalForm form, Animal animal) {
+        // getReferenceById ne lit rien : un id inconnu ne se révélerait qu'à l'écriture, en 500
+        if (!species.existsById(form.especeId())) {
+            throw new EspeceInconnueException(form.especeId());
+        }
         animal.modifier(form.name(), form.sex(), form.color(),
                 species.getReferenceById(form.especeId()));
     }

@@ -1727,3 +1727,29 @@ Content-Type: application/problem+json
 {"detail":"Failed to read request","status":400,"title":"Bad Request"}
 ```
 Jackson ne peut pas convertir `"X"` en `Sex` (`M` ou `F`) et lève `HttpMessageNotReadableException`. L'`AnimalForm` n'est jamais construit, donc `@Valid` ne s'exécute pas et `handleMethodArgumentNotValid`, seul à ajouter `erreurs`, n'est pas appelé.
+
+## Pour aller plus loin tp 10
+
+### Espèce inconnue (`"especeId":99`)
+
+Avant correction : `500`. Au `POST`, la clé étrangère `fk_animal_species` refuse l'`insert` (`DataIntegrityViolationException`). Au `PUT`, c'est la lecture du proxy qui échoue (`EntityNotFoundException`).
+
+**Code proposé : `422`.** Le JSON est lisible et respecte les contraintes, mais il désigne une espèce qui n'existe pas. Ce n'est pas une panne du serveur (`500`), ni une URL introuvable (`404` : `/api/animaux` existe), ni un conflit avec l'état de l'animal (`409`). Un `400` se défendrait, `422` est plus précis.
+
+**Implémentation :** `appliquer` vérifie `species.existsById` avant toute écriture et lève `EspeceInconnueException`, traduite par `ApiErrors`. `getReferenceById` est conservé pour le cas normal.
+
+```
+HTTP/1.1 422
+Content-Type: application/problem+json
+
+{"detail":"Aucune espèce d'identifiant 99","status":422,"title":"Espèce inconnue","type":"https://bestioles.sebsy.org/erreurs/espece-inconnue"}
+```
+Même réponse au `PUT`. Un animal **et** une espèce inconnus donnent `404`, l'animal étant chargé d'abord.
+
+**Coût :** une requête de plus dans un `POST` normal.
+```
+Hibernate: select count(*) from species s1_0 where s1_0.id=?
+Hibernate: insert into animal (color,name,sex,species_id,vaccine) values (?,?,?,?,?)
+Hibernate: select s1_0.id,s1_0.common_name,s1_0.latin_name from species s1_0 where s1_0.id=?
+```
+Le dernier `select` vient d'`AnimalDto`, qui lit le nom de l'espèce à travers le proxy.

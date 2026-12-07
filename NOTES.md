@@ -1342,6 +1342,21 @@ java.lang.IllegalArgumentException: Un animal a un nom
 
 Vérifié : `200`, puis `GET /api/animaux/1` → `200`, `"name" : ""` (c'était « Rex »). La règle se contourne donc : on crée l'animal avec un nom, puis on l'efface. Pour la fermer, il faudrait aussi annoter la méthode avec `@HandleBeforeSave`. J'ai remis « Rex » après l'essai.
 
-
 ## Pour aller plus loin tp 08
 
+Dépendance `org.springframework.data:spring-data-rest-hal-explorer` ajoutée au `pom.xml`, sans version (Spring Boot choisit la 5.2.0). Test sur le port 8099, le 8081 étant occupé.
+
+```shell
+curl -i localhost:8099/api -H 'Accept: text/html'
+```
+```
+HTTP/1.1 302 
+Location: http://localhost:8099/api/explorer/index.html#uri=/api
+Content-Language: fr-FR
+Content-Length: 0
+Date: Mon, 07 Dec 2026 08:45:55 GMT
+```
+
+Un client qui demande du HTML est redirigé vers l'explorateur (`200`, `text/html`). Sans cet en-tête, `/api` répond toujours en `application/vnd.hal+json`.
+
+Chemin des liens jusqu'aux animaux d'une personne : `/api` → `persons` → `/api/persons/2` → `animals` (`/api/persons/2/animals`) : Rex (Chien), Mia (Chat).

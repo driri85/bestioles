@@ -1957,3 +1957,62 @@ Règle posée sur `AdoptionService.adopter` :
 Vérifié par un test temporaire : `hlamarque` et un employé simulé passent, `lmartin` et `kbenali` reçoivent `AccessDeniedException`.
 
 La règle vaut aussi hors requête web : `DemoAdoption` (profil `adoption`) appelle `adopter` au démarrage sans utilisateur connecté. Elle prend désormais l'identité d'un employé le temps de cet appel.
+
+## TP 13
+
+###  3 : la claim `roles`
+
+- Prédiction : `ROLE_USER` et aussi `FACTOR_PASSWORD`, ajouté par Spring Security 7. Conforme.
+- Retiré : `FACTOR_PASSWORD`, qui note le facteur d'authentification et n'est pas un rôle (filtre sur le préfixe `ROLE_`).
+
+Avant (longueur, en-tête, charge utile) :
+```
+510
+{"alg":"RS256"}
+{"iss":"bestioles","sub":"lmartin","exp":1796641416,"iat":1796637816,"roles":["ROLE_USER","FACTOR_PASSWORD"]}
+```
+Après :
+```
+486
+{"alg":"RS256"}
+{"iss":"bestioles","sub":"lmartin","exp":1796641448,"iat":1796637848,"roles":["ROLE_USER"]}
+```
+
+###  4 : le tableau
+
+| # | Requête | attendu | obtenu |
+| - | ------- | ------- | ------ |
+| a | `curl -i localhost:8081/api/moi/animaux` | 401, `Bearer` | 401 `WWW-Authenticate: Bearer resource_metadata="http://localhost:8081/.well-known/oauth-protected-resource"` |
+| b | `curl -i -H "Authorization: Bearer $TOKEN" localhost:8081/api/moi/animaux` | 200 | 200 |
+| c | `DELETE /api/animaux/3` avec le jeton de Léa | 403, `Bearer error="insufficient_scope"` | 403 `WWW-Authenticate: Bearer error="insufficient_scope", error_description="The request requires higher privileges than provided by the access token.", error_uri="https://tools.ietf.org/html/rfc6750#section-3.1"` |
+| d | `/api/personnes/kbenali/animaux` avec le jeton de Léa | 403, `Bearer error="insufficient_scope"` | 403 `WWW-Authenticate: Bearer error="insufficient_scope", error_description="The request requires higher privileges than provided by the access token.", error_uri="https://tools.ietf.org/html/rfc6750#section-3.1"` |
+| e | `DELETE /api/animaux/3` avec le jeton d'Henri | 204 | 204 |
+| f | `curl -i -u lmartin:lea-2026 localhost:8081/api/moi/animaux` | 401, `Bearer` | 401 `WWW-Authenticate: Bearer resource_metadata="http://localhost:8081/.well-known/oauth-protected-resource"` |
+| g | `curl -i -X POST localhost:8081/token` | 401, `Basic` et aussi `Bearer` | 401 `WWW-Authenticate: Basic realm="Realm", charset="UTF-8"` `WWW-Authenticate: Bearer resource_metadata="http://localhost:8081/.well-known/oauth-protected-resource"` |
+
+- `f` : la chaîne `@Order(1)` ne lit plus `Authorization: Basic`, seulement `Bearer`.
+
+###  5 : la réponse trop bavarde
+
+- `g` annonçait `Basic` et `Bearer` (prévu). Le second passage, vers `/error`, est traité par la chaîne `@Order(1)`.
+- Ligne ajoutée dans cette chaîne : `.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()`.
+
+Journal avant correction :
+```
+o.s.security.web.FilterChainProxy        : Securing POST /token
+o.s.s.w.a.AnonymousAuthenticationFilter  : Set SecurityContextHolder to anonymous SecurityContext
+s.w.a.DelegatingAuthenticationEntryPoint : Trying to match using RequestHeaderRequestMatcher [expectedHeaderName=X-Requested-With, expectedHeaderValue=XMLHttpRequest]
+s.w.a.DelegatingAuthenticationEntryPoint : No match found. Using default entry point org.springframework.security.web.authentication.www.BasicAuthenticationEntryPoint@1abe36c4
+o.s.security.web.FilterChainProxy        : Securing GET /error
+o.s.s.w.a.AnonymousAuthenticationFilter  : Set SecurityContextHolder to anonymous SecurityContext
+```
+Après correction :
+```
+HTTP/1.1 401 
+WWW-Authenticate: Basic realm="Realm", charset="UTF-8"
+```
+
+###  6 : la durée de vie
+
+- Durée : **1 h** (`DUREE` dans `TokenController`). Un compte désactivé à 9 h garde l'accès jusqu'à **10 h au plus tard** (plus la tolérance d'horloge par défaut, 60 s).
+- Mot de passe redemandé environ **8 fois** par journée de 8 h. Je garde 1 h : un compromis acceptable pour un refuge.

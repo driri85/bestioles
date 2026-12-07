@@ -12,22 +12,29 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.sebsy.bestioles.rest.AnimalResume;
+import org.springframework.data.rest.core.annotation.RepositoryRestResource;
+import org.springframework.data.rest.core.annotation.RestResource;
 import org.springframework.stereotype.Repository;
 
 import java.util.Collection;
 import java.util.List;
 
 @Repository
+@RepositoryRestResource(path = "animaux", collectionResourceRel = "animaux", itemResourceRel = "animal",
+        excerptProjection = AnimalResume.class)
 public interface AnimalRepository extends JpaRepository<Animal, Integer> {
 
     List<Animal> findBySpecies(Species species);
 
+    @RestResource(exported = false)
     List<Animal> findBySpeciesCommonName(String commonName);
 
     List<Animal> findByColorIn(Collection<String> colors);
 
     long countBySex(Sex sex);
 
+    @RestResource(exported = false)
     @EntityGraph(attributePaths = "species")
     List<Animal> findBySex(Sex sex);
 

@@ -1,5 +1,6 @@
 package org.sebsy.bestioles.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 import java.util.HashSet;
@@ -57,7 +58,7 @@ public class Person{
     public void setLogin(String login) {
         this.login = login;
     }
-
+    @JsonIgnore
     public String getMdp() {
         return mdp;
     }

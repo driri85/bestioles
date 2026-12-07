@@ -817,3 +817,531 @@ Pour rendre l'étape entièrement annulable sans changer le type de l'exception,
 ```
 
 `ROLE_EMPLOYE` est toujours là après l'exception : la suppression est annulée, alors qu'avant le changement le `count` tombait à 1.
+
+
+# TP 08
+
+1:
+
+❯ curl localhost:8081/
+{
+"_links" : {
+"animals" : {
+"href" : "http://localhost:8081/animals{?page,size,sort*}",
+"templated" : true
+},
+"roles" : {
+"href" : "http://localhost:8081/roles{?page,size,sort*}",
+"templated" : true
+},
+"persons" : {
+"href" : "http://localhost:8081/persons{?page,size,sort*}",
+"templated" : true
+},
+"species" : {
+"href" : "http://localhost:8081/species{?page,size,sort*}",
+"templated" : true
+},
+"profile" : {
+"href" : "http://localhost:8081/profile"
+}
+}
+}⏎  
+
+❯ curl localhost:8081/persons/3
+{
+"_links" : {
+"self" : {
+"href" : "http://localhost:8081/persons/3"
+},
+"person" : {
+"href" : "http://localhost:8081/persons/3"
+},
+"animals" : {
+"href" : "http://localhost:8081/persons/3/animals"
+}
+},
+"active" : true,
+"age" : 35,
+"firstname" : "Karim",
+"lastname" : "Benali",
+"login" : "kbenali",
+"mdp" : "{noop}a-remplacer"
+}⏎   
+
+champs qui ne devrais pas sortir:
+"login" : "kbenali",
+"mdp" : "{noop}a-remplacer"
+vole de compte
+
+6:
+
+❯ curl localhost:8081/api/persons/3
+{
+"_links" : {
+"self" : {
+"href" : "http://localhost:8081/api/persons/3"
+},
+"person" : {
+"href" : "http://localhost:8081/api/persons/3"
+},
+"animals" : {
+"href" : "http://localhost:8081/api/persons/3/animals"
+}
+},
+"active" : true,
+"age" : 35,
+"firstname" : "Karim",
+"lastname" : "Benali",
+"login" : "kbenali"
+}⏎  
+
+mdp a disparu
+
+### Ce qui fuit encore
+
+
+Sondes lancées le 2026-12-04 sur une instance locale (profil `dev`, port 8099). Les données modifiées ont été remises dans leur état d'origine après chaque essai.
+
+1. **Le login de chaque personne est public (cours).** Un inconnu liste tous les comptes sans rien fournir.
+   ```
+   curl -s "localhost:8099/api/persons?size=1"
+   ```
+   → `200` : `"firstname" : "Henri", "lastname" : "Lamarque", "login" : "hlamarque"`
+
+2. **N'importe qui peut modifier n'importe quelle personne (cours).** Il n'y a ni authentification ni vérification d'identité. Un `PATCH` anonyme change le login, l'âge et l'état du compte.
+   ```
+   curl -s -X PATCH localhost:8099/api/persons/3 -H 'Content-Type: application/json' \
+        -d '{"login":"pirate","age":-5,"active":false}'
+   ```
+   → `200` : `"active" : false, "age" : -5, "firstname" : "Karim", "login" : "pirate"`. Le même appel avec `DELETE` ou `POST` fonctionne aussi : j'ai supprimé sans authentification l'animal de test que j'avais créé. Seul `mdp` résiste : un `PATCH {"mdp":...}` renvoie 200 mais ne change rien, parce que `@JsonIgnore` le retire de l'entrée.
+
+3. **L'entité fait le contrat, et le contrat est faux (cours).** Le schéma que l'API publie est généré à partir de la classe `Animal`. Il décrit `vaccine` comme un `date-time` alors que la colonne est un `LocalDate`, et il annonce tous les champs comme modifiables.
+   ```
+   curl -s localhost:8099/api/profile/animaux -H 'Accept: application/schema+json'
+   ```
+   → `200` : `"vaccine" : { "format" : "date-time", "readOnly" : false, ... }`, `"sex" : { "enum" : [ "M", "F" ] ...}`
+
+4. **Une URL mal formée sort en 500 au lieu de 400 (cours : la règle refusée qui devient 500).** Le client a fait une erreur et le serveur répond comme s'il était en panne.
+   ```
+   curl -s -w '\n[HTTP %{http_code}]\n' localhost:8099/api/animaux/abc
+   ```
+   → `500` : `{ "message" : "Unexpected failure during request processing!" }`. En comparaison, `/api/animaux/9999` répond correctement `404`.
+
+5. **Les erreurs 500 donnent la pile Java complète à n'importe qui.** Elles révèlent les noms de classes, les versions de Spring et le chemin interne des appels.
+   ```
+   curl -s "localhost:8099/api/animaux/search/recolorer?ancienne=a&nouvelle=b"
+   ```
+   → `500` : `{"timestamp":"2026-12-04T15:54:23Z","status":500,"trace":"org.springframework.dao.InvalidDataAccessApiUsageException: No active transaction for update or delete query\n\tat org.springframework.orm.jpa.EntityManagerFactoryUtils...`
+
+6. **Une requête qui modifie la base est exposée en `GET`.** `recolorer` est un `UPDATE` annoté `@Modifying`, mais Spring Data REST publie toutes les méthodes du repository, y compris celle-là, sous `/search/`. Ici l'appel plante parce qu'il n'y a pas de transaction (voir le point 5). Dès qu'on ajoute un `@Transactional`, un simple lien cliqué ou préchargé recolorera des animaux. La même liste publie aussi `findByNameStartingWithNative` (requête SQL native) et `findSansProprietaire`.
+   ```
+   curl -s localhost:8099/api/animaux/search | grep -o '"[a-zA-Z]*" : {'
+   ```
+   → `200` : `"recolorer"`, `"findByNameStartingWithNative"`, `"findSansProprietaire"`, `"trouverMalesCouleurConnue"`, ...
+
+7. **L'application publie sa propre structure interne.** Le profil `dev` expose `/actuator/beans`. Sans authentification, on obtient la liste de tous les beans, leurs dépendances et les classes de configuration.
+   ```
+   curl -s localhost:8099/actuator/beans | head -c 150
+   ```
+   → `200` : `{"contexts":{"bestioles":{"beans":{"org.springframework.boot.servlet.autoconfigure.actuate.web.ServletEndpointManagementContextConfiguration":{...`
+
+8. **Les règles du service d'adoption se contournent complètement.** `AdoptionService.adopter` est le seul code censé gérer les adoptions (notification, date). Mais la relation `animals` est aussi écrivable directement. Un seul `PUT` donne à Karim les 7 animaux du refuge, alors que `capacite-max` vaut 5 en `dev`. Aucune notification n'est envoyée.
+   ```
+   curl -s -w '[HTTP %{http_code}]' -X PUT localhost:8099/api/persons/3/animals \
+        -H 'Content-Type: text/uri-list' --data-binary $'http://localhost:8099/api/animaux/1\n...\nhttp://localhost:8099/api/animaux/7'
+   ```
+   → `204`, puis `GET /api/persons/3/animals` renvoie `animaux/1 … animaux/7` (il n'en avait que 2 et 4 avant).
+
+9. **Les données incohérentes sont acceptées.** Aucune validation ne porte sur les valeurs, seulement sur la structure. On peut créer un animal sans nom, avec une date de vaccin en 2999.
+   ```
+   curl -s -X POST localhost:8099/api/animaux -H 'Content-Type: application/json' \
+        -d '{"name":"","sex":"M","vaccine":"2999-01-01","species":"/api/species/1"}'
+   ```
+   → `201` : `"name" : "", "vaccine" : "2999-01-01"`. L'âge `-5` du point 2 passe de la même façon.
+
+10. **On ne peut plus créer de personne, et l'erreur n'explique pas pourquoi.** Le mot de passe est caché à la lecture et à l'écriture, mais la colonne `mdp` est `NOT NULL`. Tout `POST` échoue donc, même avec des données valides. Le message ne dit ni quelle colonne ni quelle règle.
+    ```
+    curl -s -w '[HTTP %{http_code}]' -X POST localhost:8099/api/persons \
+         -H 'Content-Type: application/json' -d '{"firstname":"Test","lastname":"Inconnu","age":30,"login":"zz-probe"}'
+    ```
+    → `409` : `{ "message" : "Could not commit changes!" }`. La cause (`Column 'mdp' cannot be null`) n'apparaît que dans les logs du serveur. Un login déjà pris et un animal sans espèce donnent le même `409` et le même message, donc le client ne peut pas distinguer ces cas.
+
+
+## Approfondissement-tp-08
+
+9: prédiction: retour avec une size a 50
+
+```shell
+❯ curl "localhost:8081/api/persons?size=100"
+{
+  "_embedded" : {
+    "persons" : [ {
+      "_links" : {
+        "self" : {
+          "href" : "http://localhost:8081/api/persons/1"
+        },
+        "person" : {
+          "href" : "http://localhost:8081/api/persons/1"
+        },
+        "animals" : {
+          "href" : "http://localhost:8081/api/persons/1/animals"
+        }
+      },
+      "active" : true,
+      "age" : 41,
+      "firstname" : "Henri",
+      "lastname" : "Lamarque",
+      "login" : "hlamarque"
+    }, {
+      "_links" : {
+        "self" : {
+          "href" : "http://localhost:8081/api/persons/2"
+        },
+        "person" : {
+          "href" : "http://localhost:8081/api/persons/2"
+        },
+        "animals" : {
+          "href" : "http://localhost:8081/api/persons/2/animals"
+        }
+      },
+      "active" : true,
+      "age" : 23,
+      "firstname" : "Lea",
+      "lastname" : "Martin",
+      "login" : "lmartin"
+    }, {
+      "_links" : {
+        "self" : {
+          "href" : "http://localhost:8081/api/persons/3"
+        },
+        "person" : {
+          "href" : "http://localhost:8081/api/persons/3"
+        },
+        "animals" : {
+          "href" : "http://localhost:8081/api/persons/3/animals"
+        }
+      },
+      "active" : true,
+      "age" : 35,
+      "firstname" : "Karim",
+      "lastname" : "Benali",
+      "login" : "kbenali"
+    }, {
+      "_links" : {
+        "self" : {
+          "href" : "http://localhost:8081/api/persons/4"
+        },
+        "person" : {
+          "href" : "http://localhost:8081/api/persons/4"
+        },
+        "animals" : {
+          "href" : "http://localhost:8081/api/persons/4/animals"
+        }
+      },
+      "active" : true,
+      "age" : 27,
+      "firstname" : "Sofia",
+      "lastname" : "Rossi",
+      "login" : "srossi"
+    } ]
+  },
+  "_links" : {
+    "self" : {
+      "href" : "http://localhost:8081/api/persons?page=0&size=50"
+    },
+    "profile" : {
+      "href" : "http://localhost:8081/api/profile/persons"
+    },
+    "search" : {
+      "href" : "http://localhost:8081/api/persons/search"
+    }
+  },
+  "page" : {
+    "number" : 0,
+    "size" : 50,
+    "totalElements" : 4,
+    "totalPages" : 1
+  }
+}⏎  
+```
+10:
+
+```shell
+❯ curl localhost:8081/api/roles
+{"timestamp":"2026-12-04T15:59:08.605Z","status":404,"error":"Not Found","trace":"org.springframework.web.servlet.resource.NoResourceFoundException: No static resource api/roles for request '/api/roles'.\n\tat org.springframework.web.servlet.resource.ResourceHttpRequestHandler.handleRequest(ResourceHttpRequestHandler.java:527)\n\tat org.springframework.web.servlet.mvc.HttpRequestHandlerAdapter.handle(HttpRequestHandlerAdapter.java:50)\n\tat org.springframework.web.servlet.DispatcherServlet.doDispatch(DispatcherServlet.java:963)\n\tat org.springframework.web.servlet.DispatcherServlet.doService(DispatcherServlet.java:866)\n\tat org.springframework.web.servlet.FrameworkServlet.processRequest(FrameworkServlet.java:1001)\n\tat org.springframework.web.servlet.FrameworkServlet.doGet(FrameworkServlet.java:890)\n\tat jakarta.servlet.http.HttpServlet.service(HttpServlet.java:622)\n\tat org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:872)\n\tat jakarta.servlet.http.HttpServlet.service(HttpServlet.java:710)\n\tat org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:132)\n\tat org.apache.tomcat.websocket.server.WsFilter.doFilter(WsFilter.java:59)\n\tat org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:111)\n\tat org.springframework.web.filter.RequestContextFilter.doFilterInternal(RequestContextFilter.java:100)\n\tat org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)\n\tat org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:111)\n\tat org.springframework.web.filter.FormContentFilter.doFilterInternal(FormContentFilter.java:93)\n\tat org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)\n\tat org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:111)\n\tat org.springframework.web.filter.ServerHttpObservationFilter.doFilterInternal(ServerHttpObservationFilter.java:113)\n\tat org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)\n\tat org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:111)\n\tat org.springframework.web.filter.CharacterEncodingFilter.doFilterInternal(CharacterEncodingFilter.java:199)\n\tat org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)\n\tat org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:111)\n\tat org.apache.catalina.core.StandardWrapperValve.invoke(StandardWrapperValve.java:164)\n\tat org.apache.catalina.core.StandardContextValve.invoke(StandardContextValve.java:77)\n\tat org.apache.catalina.authenticator.AuthenticatorBase.invoke(AuthenticatorBase.java:540)\n\tat org.apache.catalina.core.StandardHostValve.invoke(StandardHostValve.java:115)\n\tat org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:86)\n\tat org.apache.catalina.core.StandardEngineValve.invoke(StandardEngineValve.java:71)\n\tat org.apache.catalina.connector.CoyoteAdapter.service(CoyoteAdapter.java:347)\n\tat org.apache.coyote.http11.Http11Processor.service(Http11Processor.java:411)\n\tat org.apache.coyote.AbstractProcessorLight.process(AbstractProcessorLight.java:71)\n\tat org.apache.coyote.AbstractProtocol$ConnectionHandler.process(AbstractProtocol.java:1308)\n\tat org.apache.tomcat.util.net.NioEndpoint$SocketProcessor.doRun(NioEndpoint.java:2202)\n\tat org.apache.tomcat.util.net.SocketProcessorBase.run(SocketProcessorBase.java:74)\n\tat org.apache.tomcat.util.threads.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:947)\n\tat org.apache.tomcat.util.threads.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:481)\n\tat org.apache.tomcat.util.threads.TaskThread$WrappingRunnable.run(TaskThread.java:74)\n\tat java.base/java.lang.Thread.run(Thread.java:1527)\n","message":"No static resource api/roles.","path":"/api/roles"}⏎                 
+```
+
+11:
+
+### Recherche `majeurs`
+
+`findByAgeGreaterThanEqual` est exposée sous `/api/persons/search/majeurs`, avec le paramètre `age`. Son lien porte le même nom (`@RestResource(path = "majeurs", rel = "majeurs")` et `@Param("age")` dans `PersonRepository`). L'ancien chemin `/search/findByAgeGreaterThanEqual` répond maintenant 404.
+
+```
+curl localhost:8099/api/persons/search
+```
+→ `200`, recherches listées : `findByActiveTrue`, `findByAgeLessThan{?age,page,size,sort*}`, `findByLastname{?lastName}`, `majeurs{?age}`, `findByLastnameOrFirstname{?lastname,firstname}`, `findByAgeBetweenOrderByAge{?min,max}`, `findProprietairesDe{?animal}`
+
+```
+curl "localhost:8099/api/persons/search/majeurs?age=25"
+```
+→ `200`, prénoms rendus : Henri (41 ans), Karim (35 ans), Sofia (27 ans)
+
+12:
+
+`org.sebsy.bestioles.rest.RestConfig` est un `RepositoryRestConfigurer`. Il appelle `config.exposeIdsFor(Animal.class)`, donc `GET /api/animaux/1` contient `"id" : 1` dans le corps. Il désactive aussi `HttpMethod.DELETE` sur `Person` avec `getExposureConfiguration().forDomainType(Person.class).withItemExposure(...)`. Les tests ont tourné sur le port 8099.
+
+```
+curl -i -X DELETE localhost:8099/api/persons/4
+```
+```
+HTTP/1.1 405 
+Allow: HEAD,GET,OPTIONS,PUT,PATCH
+Content-Length: 0
+Date: Fri, 04 Dec 2026 16:04:31 GMT
+```
+
+**L'en-tête `Allow`.** Un 405 oblige le serveur à lister les méthodes que la ressource accepte : `GET` et `HEAD` pour lire, `OPTIONS` pour l'interroger, `PUT` pour la remplacer, `PATCH` pour la modifier en partie. `DELETE` n'y figure plus. La personne 4 est restée intacte (`GET` → 200).
+
+**Prédiction : `DELETE /api/persons/99`.** J'avais prédit 405. Vérifié :
+
+| Requête | Statut | Remarque |
+|---|---|---|
+| `DELETE /api/persons/99` | `405` | même `Allow` que pour la personne 4 |
+| `GET /api/persons/99` | `404` | corps vide |
+
+**Ce que Spring Data REST vérifie en premier.** Il vérifie si la méthode HTTP est permise pour ce type de ressource, d'après la configuration d'exposition. Cette vérification ne dépend pas de l'identifiant. Il ne cherche en base que si la méthode passe : le `GET` cherche la personne 99 et obtient 404, le `DELETE` s'arrête avant avec 405. Un 405 sur `/persons/{id}` ne dit donc rien sur l'existence de l'id, alors que le 404 du `GET` le dit.
+
+14:
+
+`AnimalResume` (package `org.sebsy.bestioles.rest`) est la projection d'extrait des animaux : une interface `@Projection` avec `name` et `espece` (`@Value("#{target.species.commonName}")`). `AnimalRepository` la déclare avec `excerptProjection = AnimalResume.class`. Tests sur le port 8099.
+
+`GET /api/animaux` avant et après (7 animaux, 200 les deux fois) :
+
+| | Avant | Après |
+|---|---|---|
+| Champs par animal | `color`, `id`, `name`, `sex`, `vaccine` | `name`, `espece` |
+| Exemple (animal 1) | `"color":"Fauve","id":1,"name":"Rex","sex":"M","vaccine":null` | `"espece":"Chien","name":"Rex"` |
+| Lien `animal` | `/api/animaux/1` | `/api/animaux/1{?projection}` (`templated: true`) |
+| Taille | 3329 o | environ 3,2 ko |
+
+Le gain de taille est faible, parce que `_links` pèse presque autant que les champs retirés.
+
+Ce qui change moins qu'on croit :
+- `GET /api/animaux/1` renvoie toujours tous les champs : l'extrait ne s'applique qu'aux listes. Pour l'avoir sur une ressource seule, il faut `?projection=animalResume`.
+- Le nom de la projection est `animalResume`. Mon `@Projection(name = "resume")` n'avait aucun effet (`?projection=resume` rendait l'animal complet), donc je l'ai retiré.
+- `species` est `LAZY` et `open-in-view` est à `false`, mais aucune exception ne sort. Une liste déclenche 3 requêtes `select … from species`, pas 7.
+
+15:
+
+
+
+```shell
+curl -i -X POST localhost:8081/api/animaux -H 'Content-Type: application/json' \
+     -d '{"name":"Biscotte","sex":"F","species":"/api/species/3"}'
+```
+```
+HTTP/1.1 201 
+Location: http://localhost:8081/api/animaux/9
+Content-Type: application/vnd.hal+json
+```
+```json
+{
+  "_links" : {
+    "self" : {
+      "href" : "http://localhost:8081/api/animaux/9"
+    },
+    "animal" : {
+      "href" : "http://localhost:8081/api/animaux/9{?projection}",
+      "templated" : true
+    },
+    "species" : {
+      "href" : "http://localhost:8081/api/animaux/9/species"
+    }
+  },
+  "color" : null,
+  "id" : 9,
+  "name" : "Biscotte",
+  "sex" : "F",
+  "vaccine" : null
+}
+```
+
+16:
+
+```shell
+curl -i -X PATCH localhost:8081/api/animaux/5 -H 'Content-Type: application/json' \
+     -d '{"color":"Noir et blanc"}'
+```
+→ `200`, `"name" : "Oscar"`, `"color" : "Noir et blanc"`
+
+Prédiction pour le `PUT` : les champs absents du corps passent à `null`, et la base refuse si une colonne obligatoire est touchée.
+
+```shell
+curl -i -X PUT localhost:8081/api/animaux/5 -H 'Content-Type: application/json' \
+     -d '{"color":"Noir et blanc"}'
+```
+→ `409` : `{ "message" : "Could not commit changes!" }`
+
+Relecture : `GET /api/animaux/5` → `200`, `"name" : "Oscar"`, `"sex" : "M"`, `"color" : "Noir et blanc"`, espèce toujours `Chien`.
+
+Explication : le `PUT` remplace toute la ressource, donc `name`, absent du corps, devient `null`. La colonne est `NOT NULL`, et le log serveur le dit : `Column 'name' cannot be null`. La transaction est annulée, donc rien n'est écrit. La couleur lue vient du `PATCH` précédent, pas du `PUT`.
+
+17:
+
+```shell
+curl localhost:8081/api/persons/3/animals
+```
+Avant (200) : Nala (`/api/animaux/4`), Mia (`/api/animaux/2`).
+
+```json
+{
+  "_embedded" : {
+    "animaux" : [
+      {
+        "_links" : {
+          "self" : {
+            "href" : "http://localhost:8081/api/animaux/4"
+          },
+          "animal" : {
+            "href" : "http://localhost:8081/api/animaux/4{?projection}",
+            "templated" : true
+          },
+          "species" : {
+            "href" : "http://localhost:8081/api/animaux/4/species"
+          }
+        },
+        "espece" : "Chat",
+        "name" : "Nala"
+      },
+      {
+        "_links" : {
+          "self" : {
+            "href" : "http://localhost:8081/api/animaux/2"
+          },
+          "animal" : {
+            "href" : "http://localhost:8081/api/animaux/2{?projection}",
+            "templated" : true
+          },
+          "species" : {
+            "href" : "http://localhost:8081/api/animaux/2/species"
+          }
+        },
+        "espece" : "Chat",
+        "name" : "Mia"
+      }
+    ]
+  },
+  "_links" : {
+    "self" : {
+      "href" : "http://localhost:8081/api/persons/3/animals"
+    }
+  }
+}
+```
+
+```shell
+curl -i -X POST localhost:8081/api/persons/3/animals -H 'Content-Type: text/uri-list' \
+     --data-binary 'http://localhost:8081/api/animaux/3'
+```
+→ `204`, sans corps.
+
+Après (200) : Caramel (`/api/animaux/3`), Mia (`/api/animaux/2`), Nala (`/api/animaux/4`).
+
+```json
+{
+  "_embedded" : {
+    "animaux" : [ {
+      "_links" : {
+        "self" : {
+          "href" : "http://localhost:8081/api/animaux/3"
+        },
+        "animal" : {
+          "href" : "http://localhost:8081/api/animaux/3{?projection}",
+          "templated" : true
+        },
+        "species" : {
+          "href" : "http://localhost:8081/api/animaux/3/species"
+        }
+      },
+      "espece" : "Lapin",
+      "name" : "Caramel"
+    }, {
+      "_links" : {
+        "self" : {
+          "href" : "http://localhost:8081/api/animaux/4"
+        },
+        "animal" : {
+          "href" : "http://localhost:8081/api/animaux/4{?projection}",
+          "templated" : true
+        },
+        "species" : {
+          "href" : "http://localhost:8081/api/animaux/4/species"
+        }
+      },
+      "espece" : "Chat",
+      "name" : "Nala"
+    }, {
+      "_links" : {
+        "self" : {
+          "href" : "http://localhost:8081/api/animaux/2"
+        },
+        "animal" : {
+          "href" : "http://localhost:8081/api/animaux/2{?projection}",
+          "templated" : true
+        },
+        "species" : {
+          "href" : "http://localhost:8081/api/animaux/2/species"
+        }
+      },
+      "espece" : "Chat",
+      "name" : "Mia"
+    } ]
+  },
+  "_links" : {
+    "self" : {
+      "href" : "http://localhost:8081/api/persons/3/animals"
+    }
+  }
+}
+```
+
+Le `POST` ajoute à la collection, alors qu'un `PUT` l'aurait remplacée.
+
+18:
+
+`AnimalEvents` (package `org.sebsy.bestioles.rest`) est un `@RepositoryEventHandler` avec une méthode `@HandleBeforeCreate` : un nom absent ou blanc lève `IllegalArgumentException("Un animal a un nom")`.
+
+```shell
+curl -i -X POST localhost:8081/api/animaux -H 'Content-Type: application/json' -d '{"name":""}'
+```
+```
+HTTP/1.1 500 
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 07 Dec 2026 08:42:59 GMT
+Connection: close
+
+{
+  "message" : "Unexpected failure during request processing!"
+}
+```
+
+Journal :
+```
+2026-12-07T09:42:59.494+01:00  WARN 17305 --- [bestioles] [nio-8081-exec-3] o.s.d.r.w.RepositoryRestExceptionHandler : Unexpected failure during request processing!
+
+java.lang.IllegalArgumentException: Un animal a un nom
+	at org.sebsy.bestioles.rest.AnimalEvents.verifierNom(AnimalEvents.java:15)
+```
+
+**Pourquoi 500.** Spring Data REST ne sait pas qu'une `IllegalArgumentException` est ici une règle métier refusée. Son `RepositoryRestExceptionHandler` la range parmi les pannes imprévues et répond 500, avec un message générique : « Un animal a un nom » reste dans le journal. La faute vient du client, qui devrait recevoir un 400.
+
+**Prédiction : `PATCH /api/animaux/1` avec `{"name":""}`** → `200`, le nom vide est accepté, parce que `@HandleBeforeCreate` ne se déclenche qu'à la création. Une modification déclenche `BeforeSave`.
+
+Vérifié : `200`, puis `GET /api/animaux/1` → `200`, `"name" : ""` (c'était « Rex »). La règle se contourne donc : on crée l'animal avec un nom, puis on l'efface. Pour la fermer, il faudrait aussi annoter la méthode avec `@HandleBeforeSave`. J'ai remis « Rex » après l'essai.
+
+
+## Pour aller plus loin tp 08
+

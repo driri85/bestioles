@@ -2016,3 +2016,39 @@ WWW-Authenticate: Basic realm="Realm", charset="UTF-8"
 
 - Durée : **1 h** (`DUREE` dans `TokenController`). Un compte désactivé à 9 h garde l'accès jusqu'à **10 h au plus tard** (plus la tolérance d'horloge par défaut, 60 s).
 - Mot de passe redemandé environ **8 fois** par journée de 8 h. Je garde 1 h : un compromis acceptable pour un refuge.
+
+###  8 : l'URL annoncée
+
+- `/.well-known/oauth-protected-resource` répond `200` alors qu'aucune règle ne l'ouvre.
+- Filtre qui la sert : `OAuth2ProtectedResourceMetadataFilter`, placé avant `AuthorizationFilter` : il répond sans que les règles soient consultées.
+
+```
+HTTP/1.1 200 
+Content-Type: application/json
+{"resource":"http://localhost:8081","bearer_methods_supported":["header"],"tls_client_certificate_bound_access_tokens":true}
+```
+
+###  9 : le jeton falsifié
+
+- Prédiction : `401`, `invalid_token` (signature invalide). Conforme, Oscar est toujours là.
+- La signature couvre l'en-tête et la charge utile : en changeant `roles`, la signature de Léa ne correspond plus, et sans la clé privée on ne peut pas en refaire une.
+
+Charge utile falsifiée :
+```
+{"iss":"bestioles","sub":"lmartin","exp":1796641998,"iat":1796638398,"roles":["ROLE_USER","ROLE_ADMIN"]}
+```
+`DELETE /api/animaux/5` avec ce jeton :
+```
+HTTP/1.1 401 
+WWW-Authenticate: Bearer error="invalid_token", error_description="An error occurred while attempting to decode the Jwt: Signed JWT rejected: Invalid signature", error_uri="https://tools.ietf.org/html/rfc6750#section-3.1", resource_metadata="http://localhost:8081/.well-known/oauth-protected-resource"
+```
+
+###  10 : après un redémarrage
+
+- Prédiction : le jeton d'avant l'arrêt est refusé. Conforme (`200` avant, `401` après, base inchangée).
+- `JwtConfig` génère une nouvelle paire RSA à chaque démarrage : la nouvelle clé publique ne vérifie pas une signature faite avec l'ancienne clé privée.
+
+```
+HTTP/1.1 401 
+WWW-Authenticate: Bearer error="invalid_token", error_description="An error occurred while attempting to decode the Jwt: Signed JWT rejected: Invalid signature", error_uri="https://tools.ietf.org/html/rfc6750#section-3.1", resource_metadata="http://localhost:8081/.well-known/oauth-protected-resource"
+```

@@ -1483,3 +1483,65 @@ Content-Type: application/json
 **La réponse qui contredit encore le cours : `DELETE /api/animaux/1` → `500` au lieu de `409`.** Rex est adopté par Léa, donc la clé étrangère de `person_animals` refuse la suppression et la `DataIntegrityViolationException` remonte telle quelle. Elle attend le TP 10, où un `@RestControllerAdvice` la traduira en `409` avec un `ProblemDetail`.
 
 `DELETE /api/animaux/99` répond bien `404` parce que `supprimer` charge l'animal avant de le supprimer : `deleteById` seul ignore un id inconnu et le contrôleur aurait répondu `204`.
+
+## Approfondissement-tp-09
+
+Tests sur le port 8099, le 8081 étant occupé.
+
+### Étape 9 : `GET` naïf
+
+Prédiction : `500`. Jackson sérialise l'entité hors transaction et touche `animals`, chargée en `LAZY`.
+
+Obtenu : `500`
+```
+"message":"Could not write JSON: Cannot lazily initialize collection of role 'org.sebsy.bestioles.model.Person.animals' with key '2' (no session)"
+```
+
+### Étape 10 : `PUT` naïf
+
+Prédiction : l'`UPDATE` écrit toutes les colonnes (`active`, `age`, `firstname`, `lastname`, `login`, `mdp`). La base le refuse sur `login`, qui est `NOT NULL`.
+
+Obtenu, sans `login` : `500`
+```
+"message":"could not execute statement [(conn=84) Column 'login' cannot be null] [update person set active=?,age=?,firstname=?,lastname=?,login=?,mdp=? where id=?]; SQL [update person set active=?,age=?,firstname=?,lastname=?,login=?,mdp=? where id=?]; constraint [login]"
+```
+```
+Hibernate: update person set active=?,age=?,firstname=?,lastname=?,login=?,mdp=? where id=?
+```
+Avec `"login":"lmartin"` : `500`
+```
+"message":"could not execute statement [(conn=84) Column 'mdp' cannot be null] [update person set active=?,age=?,firstname=?,lastname=?,login=?,mdp=? where id=?]; SQL [update person set active=?,age=?,firstname=?,lastname=?,login=?,mdp=? where id=?]; constraint [mdp]"
+```
+
+**Ce que `save` aurait fait.** Avant l'`update`, Hibernate exécute deux requêtes :
+```
+Hibernate: select p1_0.id,p1_0.active,p1_0.age,p1_0.firstname,p1_0.lastname,p1_0.login,p1_0.mdp from person p1_0 where p1_0.id=?
+Hibernate: select a1_0.person_id,a1_1.id,a1_1.color,a1_1.name,a1_1.sex,a1_1.species_id,a1_1.vaccine from person_animals a1_0 join animal a1_1 on a1_1.id=a1_0.animals_id where a1_0.person_id=?
+```
+Comme le corps porte un `id`, `save` fait un `merge` : il charge la personne et ses adoptions, puis recopie **tout** l'objet reçu par-dessus. Sans refus de la base :
+- le compte : `mdp` effacé (`@JsonIgnore` l'écarte aussi à la lecture du corps), et `login` effacé s'il n'est pas envoyé ;
+- `active` : remis à `true`, la valeur par défaut du champ, donc un compte désactivé serait réactivé ;
+- les adoptions : `animals` vaut un ensemble vide, donc les lignes de Léa dans `person_animals` (Rex et Mia) seraient supprimées. C'est pour comparer et remplacer cette collection qu'Hibernate la charge.
+
+La base est restée intacte après les deux essais.
+
+### Étape 11 : correction
+
+`PUT /api/personnes/2` avec `"age":25` → `200`
+```
+{"id":2,"firstname":"Lea","lastname":"Martin","age":25,"animaux":["Mia","Rex"]}
+```
+```
+Hibernate: update person set active=?,age=?,firstname=?,lastname=?,login=?,mdp=? where id=?
+```
+```
+id	login	mdp	active	age
+2	lmartin	{noop}a-remplacer	1	25
+person_id	animals_id
+2	1
+2	2
+```
+
+La ligne `update` est **identique** à celle de l'étape 10 : Hibernate écrit toujours toutes les colonnes. La différence est dans les valeurs. `modifier` part de l'entité chargée en base et ne change que le prénom, le nom et l'âge : `login`, `mdp` et `active` sont réécrits avec leur valeur actuelle, et `animals` n'est pas touché, donc `person_animals` non plus.
+
+Dans `PersonForm`, `age` est `@NotNull` pour qu'un `PUT` qui l'oublie soit refusé au lieu de l'effacer.

@@ -83,6 +83,12 @@ public class Person{
         this.animals = animals;
     }
 
+    public void modifier(String firstname, String lastname, Integer age) {
+        this.firstname = firstname;
+        this.lastname = lastname;
+        this.age = age;
+    }
+
     @Override
     public String toString() {
         return "Person{" +

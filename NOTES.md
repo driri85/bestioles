@@ -1911,3 +1911,34 @@ X-Frame-Options: DENY
 Content-Length: 0
 Date: Mon, 07 Dec 2026 09:36:14 GMT
 ```
+
+###  5 : le vocabulaire des rôles
+
+- Prédiction : `403`, puis `200`, puis refus de démarrer. Conforme aux trois essais.
+- Convention retenue : les rôles en base portent le préfixe (`ROLE_ADMIN`) et le code écrit `hasRole('ADMIN')`, sans préfixe.
+
+```
+@PreAuthorize hasAuthority('ADMIN')    HTTP/1.1 403  (AuthorizationDeniedException: Access Denied)
+@PreAuthorize hasRole('ROLE_ADMIN')    HTTP/1.1 200  [{"id":2,"name":"Mia",…},{"id":4,"name":"Nala",…}]
+SecurityConfig hasRole("ROLE_ADMIN")   pas de démarrage :
+java.lang.IllegalArgumentException: ROLE_ADMIN should not start with ROLE_ since ROLE_ is automatically prepended when using hasAnyRole. Consider using hasAnyAuthority instead.
+```
+
+###  6 : deux règles pour une suppression
+
+- Prédiction : la règle par URL répond (sans trace) ; sans elle, la règle par méthode (avec trace). Conforme, Caramel toujours là.
+- Le corps de l'URL n'a que `message` et `path` : le filtre refuse avant le contrôleur. Celui de la méthode nomme `AuthorizationDeniedException` (trace ajoutée par devtools).
+- La règle par méthode protège `supprimer` quel que soit l'appelant (autre route, autre code), même si une règle d'URL est oubliée.
+
+Avec la règle par URL :
+```
+HTTP/1.1 403 
+Content-Type: application/json
+{"timestamp":"2026-12-07T09:41:29.214Z","status":403,"error":"Forbidden","message":"Forbidden","path":"/api/animaux/3"}
+```
+Sans `/api/animaux/**` dans la règle `ROLE_ADMIN` (remise ensuite) :
+```
+HTTP/1.1 403 
+Content-Type: application/json
+{"timestamp":"2026-12-07T09:41:55.555Z","status":403,"error":"Forbidden","trace":"org.springframework.security.authorization.AuthorizationDeniedException: Access Denied\n\tat org.springframework.security.authorization.method.ThrowingMethodAuthorizationDeniedHandler.handleDeniedInvocation(ThrowingMethodAuthorizationDeniedHandler.…
+```

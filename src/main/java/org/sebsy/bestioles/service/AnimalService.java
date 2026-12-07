@@ -5,6 +5,7 @@ import org.sebsy.bestioles.repository.AnimalRepository;
 import org.sebsy.bestioles.repository.SpeciesRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,6 +49,7 @@ public class AnimalService {
         return AnimalDto.of(animal); // pas de save : dirty checking
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public void supprimer(Integer id) {
         // deleteById ignore un id inconnu : on charge d'abord pour répondre 404

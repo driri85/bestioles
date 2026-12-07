@@ -1942,3 +1942,18 @@ HTTP/1.1 403
 Content-Type: application/json
 {"timestamp":"2026-12-07T09:41:55.555Z","status":403,"error":"Forbidden","trace":"org.springframework.security.authorization.AuthorizationDeniedException: Access Denied\n\tat org.springframework.security.authorization.method.ThrowingMethodAuthorizationDeniedHandler.handleDeniedInvocation(ThrowingMethodAuthorizationDeniedHandler.…
 ```
+
+## Pour aller plus loin tp 12
+
+### Qui peut enregistrer une adoption
+
+Règle posée sur `AdoptionService.adopter` :
+```java
+@PreAuthorize("hasAnyRole('EMPLOYE', 'ADMIN')")
+```
+
+**Aujourd'hui, seul `hlamarque` le pourrait**, grâce à `ROLE_ADMIN`. Aucun compte n'a `ROLE_EMPLOYE` : le rôle existe dans la table `role`, mais `V4` ne l'attribue à personne. Et comme `adopter` n'a aucune route, personne ne peut le faire par l'API.
+
+Vérifié par un test temporaire : `hlamarque` et un employé simulé passent, `lmartin` et `kbenali` reçoivent `AccessDeniedException`.
+
+La règle vaut aussi hors requête web : `DemoAdoption` (profil `adoption`) appelle `adopter` au démarrage sans utilisateur connecté. Elle prend désormais l'identité d'un employé le temps de cet appel.

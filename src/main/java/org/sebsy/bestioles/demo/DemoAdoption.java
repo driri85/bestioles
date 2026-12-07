@@ -9,6 +9,9 @@ import org.sebsy.bestioles.service.RefugeService;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.AuthorityUtils;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -37,7 +40,16 @@ public class DemoAdoption implements ApplicationRunner {
         System.out.println(">>> " + personRepository.findByActiveTrue().stream().map(NomComplet::getFirstname).toList());
 
         System.out.println(">>> adopter(1, 3)");
-        adoption.adopter(1, 3);
+        // hors requête web, personne n'est connecté : la démo agit comme un employé du refuge
+        var contexte = SecurityContextHolder.createEmptyContext();
+        contexte.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
+                "demo", null, AuthorityUtils.createAuthorityList("ROLE_EMPLOYE")));
+        SecurityContextHolder.setContext(contexte);
+        try {
+            adoption.adopter(1, 3);
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
 
         System.out.println(">>> propriétaires de l'animal 3");
         System.out.println(">>> " + animalRepository.findById(3)

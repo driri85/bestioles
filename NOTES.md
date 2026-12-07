@@ -1810,3 +1810,15 @@ FilterChainProxy        : Securing GET /error
 AnonymousAuthenticationFilter : Set SecurityContextHolder to anonymous SecurityContext
 DelegatingAuthenticationEntryPoint : No match found. Using default entry point ...BasicAuthenticationEntryPoint
 ```
+
+###  11 : ce que le serveur sait
+
+- Prédiction : `BadCredentialsException` pour `b`, `DisabledException` pour `c` et `srossi:faux`. Conforme.
+- La réponse est identique les trois fois (`401`, mêmes en-têtes, corps vide) ; le journal distingue le mauvais mot de passe du compte désactivé.
+- Pour `srossi:faux`, le journal note les deux défauts (désactivé, puis mot de passe faux), mais l'exception reste `DisabledException`.
+
+```
+b  lmartin:faux       org.springframework.security.authentication.BadCredentialsException: Les identifications sont erronées
+c  srossi:sofia-2026  org.springframework.security.authentication.DisabledException: Le compte utilisateur est désactivé
+   srossi:faux        org.springframework.security.authentication.DisabledException: Le compte utilisateur est désactivé
+```

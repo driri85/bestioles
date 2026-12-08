@@ -16,4 +16,13 @@ jobs:
         with: { distribution: temurin, java-version: '25', cache: maven }
 
       - name: Verify
+        # .env n'est pas versionné : ses valeurs viennent des secrets du dépôt
+        env:
+          MARIADB_DATABASE: ${{ secrets.MARIADB_DATABASE }}
+          MARIADB_USER: ${{ secrets.MARIADB_USER }}
+          MARIADB_PASSWORD: ${{ secrets.MARIADB_PASSWORD }}
+          MARIADB_ROOT_PASSWORD: ${{ secrets.MARIADB_ROOT_PASSWORD }}
+          JWT_PRIVATE_KEY: ${{ secrets.JWT_PRIVATE_KEY }}
+          JWT_ISSUER: ${{ secrets.JWT_ISSUER }}
+          JWT_DURATION: ${{ secrets.JWT_DURATION }}
         run: mvn -B verify

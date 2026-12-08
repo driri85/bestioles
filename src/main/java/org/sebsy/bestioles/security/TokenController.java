@@ -8,28 +8,28 @@ import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.Duration;
 import java.time.Instant;
 
 @RestController
 public class TokenController {
 
-    private static final Duration DUREE = Duration.ofHours(1);
-
     private final JwtEncoder encoder;
 
-    public TokenController(JwtEncoder encoder) {
+    private final JwtProperties properties;
+
+    public TokenController(JwtEncoder encoder, JwtProperties properties) {
         this.encoder = encoder;
+        this.properties = properties;
     }
 
     @PostMapping("/token")
     public String token(Authentication authentication) {
         Instant maintenant = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
-                .issuer("bestioles")
+                .issuer(properties.issuer())
                 .subject(authentication.getName())
                 .issuedAt(maintenant)
-                .expiresAt(maintenant.plus(DUREE))
+                .expiresAt(maintenant.plus(properties.duration()))
                 .claim("roles", authentication.getAuthorities().stream()
                         .map(GrantedAuthority::getAuthority)
                         // Security 7 ajoute FACTOR_PASSWORD, qui n'est pas un rôle

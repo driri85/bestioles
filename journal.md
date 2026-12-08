@@ -14,3 +14,8 @@
 1er run : maven cache is not found
 2eme run: Cache restored from key: setup-java-Linux-x64-maven-25892b02d1c672b6be532c73e7e5cfed1dae98849844e9548fce73ef56c4cb18
 
+## 7
+
+```shell
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.16.0:compile (default-compile) on project ***: Fatal error compiling: error: release version 27 not supported -> [Help 1]
+```

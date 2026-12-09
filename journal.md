@@ -92,3 +92,10 @@ Prediction: verify va crashé car couverture de version < 80%
 [ERROR] Low: Comparison of String objects using == or != in org.sebsy.cicd.App.health(HttpExchange) [org.sebsy.cicd.App] At App.java:[line 38] ES_COMPARING_STRINGS_WITH_EQ
 ```
 
+### 13
+
+```shell
+Some checks were not successful
+4 failing, 2 expected, 1 successful checks.
+```
+

@@ -9,7 +9,7 @@ public class AlerteService {
     private final List<Notifier> notifiers;
 
     public AlerteService(List<Notifier> notifiers) {
-        this.notifiers = notifiers;
+        this.notifiers = List.copyOf(notifiers);
     }
 
     public void alerter(String destinataire, String message) {

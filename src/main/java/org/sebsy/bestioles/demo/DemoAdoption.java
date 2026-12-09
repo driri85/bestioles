@@ -37,7 +37,8 @@ public class DemoAdoption implements ApplicationRunner {
         System.out.println(">>> personnes désactivées : " + refuge.desactiverSansAnimal());
 
         System.out.println(">>> prénoms des personnes actives");
-        System.out.println(">>> " + personRepository.findByActiveTrue().stream().map(NomComplet::getFirstname).toList());
+        System.out.println(">>> "
+                + personRepository.findByActiveTrue().stream().map(NomComplet::getFirstname).toList());
 
         System.out.println(">>> adopter(1, 3)");
         // hors requête web, personne n'est connecté : la démo agit comme un employé du refuge

@@ -19,9 +19,9 @@ public class ExperiencesTransactions {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public void retirerEmployePuisEchouer() throws Exception {
+    public void retirerEmployePuisEchouer() throws ControleException {
         roleRepository.deleteByLabel("ROLE_EMPLOYE");
-        throw new Exception("contrôle échoué");
+        throw new ControleException("contrôle échoué");
     }
 
     @Transactional

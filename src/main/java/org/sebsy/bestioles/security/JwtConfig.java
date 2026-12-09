@@ -25,9 +25,9 @@ import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.RSAPublicKeySpec;
 import java.util.Base64;
 
-@Configuration
+@Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(JwtProperties.class)
-public class JwtConfig {
+public final class JwtConfig {
 
     private final KeyPair keys;
     private final String issuer;

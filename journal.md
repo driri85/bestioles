@@ -26,3 +26,8 @@
 {"version":"0.0.1-SNAPSHOT"}
 ```
 
+### 10
+
+Warning: No files were found with the provided path: traget/bestioles-*.jar. No artifacts will be uploaded.
+
+couleur du job: vert

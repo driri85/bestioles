@@ -19,3 +19,10 @@
 ```shell
 [ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.16.0:compile (default-compile) on project ***: Fatal error compiling: error: release version 27 not supported -> [Help 1]
 ```
+
+### 9
+
+```shell
+{"version":"0.0.1-SNAPSHOT"}
+```
+

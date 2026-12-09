@@ -1,5 +1,8 @@
 package org.sebsy.bestioles.service;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import org.sebsy.bestioles.model.Animal;
 import org.sebsy.bestioles.model.Person;
 import org.sebsy.bestioles.notif.Notifier;
@@ -8,10 +11,6 @@ import org.sebsy.bestioles.repository.PersonRepository;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.Clock;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 
 @Service
 public class AdoptionService {
@@ -22,8 +21,8 @@ public class AdoptionService {
     private final Notifier notifier;
     private final Clock clock;
 
-    public AdoptionService(PersonRepository personRepository, AnimalRepository animalRepository,
-                           Notifier notifier, Clock clock) {
+    public AdoptionService(
+            PersonRepository personRepository, AnimalRepository animalRepository, Notifier notifier, Clock clock) {
         this.personRepository = personRepository;
         this.animalRepository = animalRepository;
         this.notifier = notifier;

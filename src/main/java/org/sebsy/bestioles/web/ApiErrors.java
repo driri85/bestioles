@@ -1,5 +1,9 @@
 package org.sebsy.bestioles.web;
 
+import java.net.URI;
+import java.util.Comparator;
+import java.util.Map;
+import java.util.TreeMap;
 import org.sebsy.bestioles.service.AnimalAdopteException;
 import org.sebsy.bestioles.service.AnimalNotFoundException;
 import org.sebsy.bestioles.service.EspeceInconnueException;
@@ -14,11 +18,6 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
-
-import java.net.URI;
-import java.util.Comparator;
-import java.util.Map;
-import java.util.TreeMap;
 
 @RestControllerAdvice
 public class ApiErrors extends ResponseEntityExceptionHandler {
@@ -46,15 +45,15 @@ public class ApiErrors extends ResponseEntityExceptionHandler {
     }
 
     @Override
-    protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
-            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         // TreeMap : champs triés, donc le même ordre d'une réponse à l'autre
         Map<String, String> erreurs = new TreeMap<>();
         // tri préalable : un champ peut violer deux contraintes, signalées dans un ordre quelconque
         ex.getBindingResult().getFieldErrors().stream()
                 .sorted(Comparator.comparing(e -> String.valueOf(e.getDefaultMessage())))
-                .forEach(e -> erreurs.merge(e.getField(), String.valueOf(e.getDefaultMessage()),
-                        (a, b) -> a + ", " + b));
+                .forEach(e ->
+                        erreurs.merge(e.getField(), String.valueOf(e.getDefaultMessage()), (a, b) -> a + ", " + b));
 
         ProblemDetail probleme = ex.getBody();
         probleme.setTitle("Données invalides");

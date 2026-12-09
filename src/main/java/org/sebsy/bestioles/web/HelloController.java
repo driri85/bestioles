@@ -11,4 +11,3 @@ class HelloController {
         return "Salut, " + name + " !";
     }
 }
-

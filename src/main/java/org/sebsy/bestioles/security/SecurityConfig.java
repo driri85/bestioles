@@ -24,8 +24,7 @@ public class SecurityConfig {
     @Bean
     @Order(0)
     SecurityFilterChain token(HttpSecurity http) {
-        return http
-                .securityMatcher("/token")
+        return http.securityMatcher("/token")
                 .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
                 .httpBasic(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
@@ -37,14 +36,18 @@ public class SecurityConfig {
     @Bean
     @Order(1)
     SecurityFilterChain api(HttpSecurity http) {
-        return http
-                .authorizeHttpRequests(auth -> auth
+        return http.authorizeHttpRequests(auth -> auth
                         // le passage interne vers /error ne doit pas redemander d'authentification
-                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/especes/**", "/api/animaux/**").permitAll()
-                        .requestMatchers("/api/animaux/**", "/api/personnes/{id}").hasRole("ADMIN")
-                        .requestMatchers("/actuator/health", "/health", "/version").permitAll()
-                        .anyRequest().authenticated())
+                        .dispatcherTypeMatchers(DispatcherType.ERROR)
+                        .permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/especes/**", "/api/animaux/**")
+                        .permitAll()
+                        .requestMatchers("/api/animaux/**", "/api/personnes/{id}")
+                        .hasRole("ADMIN")
+                        .requestMatchers("/actuator/health", "/health", "/version")
+                        .permitAll()
+                        .anyRequest()
+                        .authenticated())
                 .oauth2ResourceServer(rs -> rs.jwt(jwt -> jwt.jwtAuthenticationConverter(rolesDuJeton())))
                 // un navigateur n'envoie jamais un jeton Bearer de lui-même : pas de CSRF possible
                 .csrf(AbstractHttpConfigurer::disable)

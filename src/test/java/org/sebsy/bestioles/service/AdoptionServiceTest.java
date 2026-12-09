@@ -1,20 +1,5 @@
 package org.sebsy.bestioles.service;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.sebsy.bestioles.model.Animal;
-import org.sebsy.bestioles.model.Person;
-import org.sebsy.bestioles.notif.Notifier;
-import org.sebsy.bestioles.repository.AnimalRepository;
-import org.sebsy.bestioles.repository.PersonRepository;
-
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -22,6 +7,20 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.sebsy.bestioles.model.Animal;
+import org.sebsy.bestioles.model.Person;
+import org.sebsy.bestioles.notif.Notifier;
+import org.sebsy.bestioles.repository.AnimalRepository;
+import org.sebsy.bestioles.repository.PersonRepository;
 
 class AdoptionServiceTest {
 

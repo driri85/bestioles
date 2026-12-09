@@ -1,5 +1,6 @@
 package org.sebsy.bestioles.demo;
 
+import java.util.List;
 import org.sebsy.bestioles.model.Animal;
 import org.sebsy.bestioles.model.Person;
 import org.sebsy.bestioles.model.Sex;
@@ -13,8 +14,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
-
-import java.util.List;
 
 @Component
 @Profile("pages")
@@ -34,16 +33,20 @@ public class DemoPages implements ApplicationRunner {
         // Personnes de moins de 40 ans, page 0, 2 par page, triées par prénom
         repere("findByAgeLessThan(40, PageRequest.of(0, 2, Sort.by(firstname)))");
         Slice<Person> personnes = personRepository.findByAgeLessThan(40, PageRequest.of(0, 2, Sort.by("firstname")));
-        System.out.println("    contenu=" + personnes.getContent().stream()
-                .map(p -> p.getFirstname() + " " + p.getLastname() + " (" + p.getAge() + ")").toList()
+        System.out.println("    contenu="
+                + personnes.getContent().stream()
+                        .map(p -> p.getFirstname() + " " + p.getLastname() + " (" + p.getAge() + ")")
+                        .toList()
                 + " · hasNext=" + personnes.hasNext());
         System.out.println("---------------------------------------------------------------");
 
         // Moins de 60 ans, page 0, 10 par page
         repere("findByAgeLessThan(60, PageRequest.of(0, 10))");
         Slice<Person> moinsDe60 = personRepository.findByAgeLessThan(60, PageRequest.of(0, 10));
-        System.out.println("    contenu=" + moinsDe60.getContent().stream()
-                .map(p -> p.getFirstname() + " " + p.getLastname() + " (" + p.getAge() + ")").toList()
+        System.out.println("    contenu="
+                + moinsDe60.getContent().stream()
+                        .map(p -> p.getFirstname() + " " + p.getLastname() + " (" + p.getAge() + ")")
+                        .toList()
                 + " · hasNext=" + moinsDe60.hasNext());
         System.out.println("---------------------------------------------------------------");
 
@@ -54,8 +57,8 @@ public class DemoPages implements ApplicationRunner {
         // Les chats, page 0, 2 éléments, en Slice
         repere("findBySpeciesCommonName(Chat, PageRequest.of(0, 2)) — Slice");
         Slice<Animal> chats = animalRepository.findBySpeciesCommonName("Chat", PageRequest.of(0, 2));
-        System.out.println("    contenu=" + chats.getContent().stream().map(Animal::getName).toList()
-                + " · hasNext=" + chats.hasNext());
+        System.out.println("    contenu="
+                + chats.getContent().stream().map(Animal::getName).toList() + " · hasNext=" + chats.hasNext());
         System.out.println("---------------------------------------------------------------");
 
         // Les lapins (version List du TP 05) : nom de chaque animal et nom commun de son espèce
@@ -64,7 +67,8 @@ public class DemoPages implements ApplicationRunner {
         System.out.println("    lapins lus : " + lapins.size());
         try {
             for (Animal a : lapins) {
-                System.out.println("    " + a.getName() + " -> " + a.getSpecies().getCommonName());
+                System.out.println(
+                        "    " + a.getName() + " -> " + a.getSpecies().getCommonName());
             }
         } catch (Exception e) {
             System.out.println("    exception : " + e.getClass().getName() + " : " + e.getMessage());
@@ -76,7 +80,8 @@ public class DemoPages implements ApplicationRunner {
         List<Animal> males = animalRepository.findBySex(Sex.M);
         try {
             for (Animal a : males) {
-                System.out.println("    " + a.getName() + " -> " + a.getSpecies().getCommonName());
+                System.out.println(
+                        "    " + a.getName() + " -> " + a.getSpecies().getCommonName());
             }
         } catch (Exception e) {
             System.out.println("    exception : " + e.getClass().getName() + " : " + e.getMessage());
@@ -92,9 +97,8 @@ public class DemoPages implements ApplicationRunner {
 
     private static void affiche(Slice<Animal> s) {
         String noms = s.getContent().stream().map(Animal::getName).toList().toString();
-        String total = s instanceof Page<?> p
-                ? " · total=" + p.getTotalElements() + " · pages=" + p.getTotalPages()
-                : "";
+        String total =
+                s instanceof Page<?> p ? " · total=" + p.getTotalElements() + " · pages=" + p.getTotalPages() : "";
         System.out.println("    page " + s.getNumber() + " · taille=" + s.getSize()
                 + " · lignes=" + s.getNumberOfElements() + total
                 + " · suivante=" + s.hasNext() + " · " + noms);

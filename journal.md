@@ -99,3 +99,20 @@ Some checks were not successful
 4 failing, 2 expected, 1 successful checks.
 ```
 
+### Pour aller plus loin
+
+```shell
+[INFO] ------------------------------------------------------------------------
+[ERROR] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  3.255 s
+[INFO] Finished at: 2026-12-08T15:58:24+01:00
+[INFO] ------------------------------------------------------------------------
+```
+```shell
+[ERROR] Failed to execute goal com.diffplug.spotless:spotless-maven-plugin:3.10.4:check (spotless) on project projet-ci-cd: Unable to format file /home/adrien/Nextcloud/Adrien/SDV/M1/CI-CD/projet-ci-cd/src/main/java/org/sebsy/cicd/App.java
+[ERROR] Step 'palantir-java-format' found problem in 'App.java':
+[ERROR] App.java:L19 palantir-java-format(palantir-java-format) error: java.lang.NoSuchFieldError: Class com.sun.tools.javac.tree.JCTree$JCCompilationUnit does not have member field 'com.sun.tools.javac.tree.EndPosTable endPositions' (...)
+```
+
+Pour mesurer comme SonarQube Cloud la couverture du seul code nouveau, et non de toute la classe, `jacoco:check` devrait connaître les lignes ajoutées ou modifiées depuis une référence (branche `main`, tag ou version précédente), donc avoir accès à l'historique Git.

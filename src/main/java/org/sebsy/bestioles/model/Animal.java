@@ -1,23 +1,26 @@
 package org.sebsy.bestioles.model;
 
-import jakarta.persistence.*;
-
-import java.time.LocalDate;
-
 import static jakarta.persistence.FetchType.LAZY;
 import static jakarta.persistence.GenerationType.IDENTITY;
 
+import jakarta.persistence.*;
+import java.time.LocalDate;
+
 @Entity
-public class Animal{
+public class Animal {
     @Id
     @GeneratedValue(strategy = IDENTITY)
     private Integer id;
+
     private String name;
+
     @Enumerated(EnumType.STRING)
     @Column(length = 1)
     private Sex sex;
+
     private String color;
     private LocalDate vaccine;
+
     @ManyToOne(optional = false, fetch = LAZY)
     private Species species;
 
@@ -78,14 +81,12 @@ public class Animal{
 
     @Override
     public String toString() {
-        return "Animal{" +
-                "id=" + id +
-                ", name='" + name + '\'' +
-                ", sex=" + sex +
-                ", color='" + color + '\'' +
-                ", vaccine=" + vaccine +
-                ", species=" + (org.hibernate.Hibernate.isInitialized(species) ? species : "<lazy>") +
-                '}';
+        return "Animal{" + "id="
+                + id + ", name='"
+                + name + '\'' + ", sex="
+                + sex + ", color='"
+                + color + '\'' + ", vaccine="
+                + vaccine + ", species="
+                + (org.hibernate.Hibernate.isInitialized(species) ? species : "<lazy>") + '}';
     }
 }
-

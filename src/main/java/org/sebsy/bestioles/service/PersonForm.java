@@ -8,5 +8,4 @@ import jakarta.validation.constraints.Size;
 public record PersonForm(
         @NotBlank @Size(max = 50) String firstname,
         @NotBlank @Size(max = 50) String lastname,
-        @Min(0) @Max(130) Integer age) {
-}
+        @Min(0) @Max(130) Integer age) {}

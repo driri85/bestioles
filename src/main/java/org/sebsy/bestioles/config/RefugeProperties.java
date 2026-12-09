@@ -12,5 +12,4 @@ import org.springframework.validation.annotation.Validated;
 public record RefugeProperties(
         @NotBlank String nom,
         @Min(1) @Max(50) int capaciteMax,
-        @NotBlank @Email String emailContact) {
-}
+        @NotBlank @Email String emailContact) {}

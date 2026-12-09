@@ -23,8 +23,11 @@ public class DemoAdoption implements ApplicationRunner {
     private final PersonRepository personRepository;
     private final AnimalRepository animalRepository;
 
-    public DemoAdoption(RefugeService refuge, AdoptionService adoption,
-                        PersonRepository personRepository, AnimalRepository animalRepository) {
+    public DemoAdoption(
+            RefugeService refuge,
+            AdoptionService adoption,
+            PersonRepository personRepository,
+            AnimalRepository animalRepository) {
         this.refuge = refuge;
         this.adoption = adoption;
         this.personRepository = personRepository;
@@ -38,7 +41,9 @@ public class DemoAdoption implements ApplicationRunner {
 
         System.out.println(">>> prénoms des personnes actives");
         System.out.println(">>> "
-                + personRepository.findByActiveTrue().stream().map(NomComplet::getFirstname).toList());
+                + personRepository.findByActiveTrue().stream()
+                        .map(NomComplet::getFirstname)
+                        .toList());
 
         System.out.println(">>> adopter(1, 3)");
         // hors requête web, personne n'est connecté : la démo agit comme un employé du refuge
@@ -53,8 +58,12 @@ public class DemoAdoption implements ApplicationRunner {
         }
 
         System.out.println(">>> propriétaires de l'animal 3");
-        System.out.println(">>> " + animalRepository.findById(3)
-                .map(a -> personRepository.findProprietairesDe(a).stream().map(Person::getFirstname).toList())
-                .orElseThrow());
+        System.out.println(">>> "
+                + animalRepository
+                        .findById(3)
+                        .map(a -> personRepository.findProprietairesDe(a).stream()
+                                .map(Person::getFirstname)
+                                .toList())
+                        .orElseThrow());
     }
 }

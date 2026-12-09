@@ -1,27 +1,35 @@
 package org.sebsy.bestioles.model;
 
+import static jakarta.persistence.GenerationType.IDENTITY;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
-import org.hibernate.annotations.DynamicUpdate;
-
 import java.util.HashSet;
 import java.util.Set;
-
-import static jakarta.persistence.GenerationType.IDENTITY;
+import org.hibernate.annotations.DynamicUpdate;
 
 @Entity
 @DynamicUpdate
-public class Person{
-    @Id@GeneratedValue(strategy = IDENTITY) private Integer id;
+public class Person {
+    @Id
+    @GeneratedValue(strategy = IDENTITY)
+    private Integer id;
+
     private String firstname, lastname;
     private Integer age;
-    @Column(unique = true) private String login;
+
+    @Column(unique = true)
+    private String login;
+
     private String mdp;
     private boolean active = true;
+
     @ManyToMany
     private Set<Animal> animals = new HashSet<>();
+
     @ManyToMany
-    @JoinTable(name = "person_role",
+    @JoinTable(
+            name = "person_role",
             joinColumns = @JoinColumn(name = "person_id"),
             inverseJoinColumns = @JoinColumn(name = "role_id"))
     private Set<Role> roles = new HashSet<>();
@@ -65,6 +73,7 @@ public class Person{
     public void setLogin(String login) {
         this.login = login;
     }
+
     @JsonIgnore
     public String getMdp() {
         return mdp;
@@ -102,16 +111,13 @@ public class Person{
 
     @Override
     public String toString() {
-        return "Person{" +
-                "id=" + id +
-                ", firstname='" + firstname + '\'' +
-                ", lastname='" + lastname + '\'' +
-                ", age=" + age +
-                ", login='" + login + '\'' +
-                ", mdp='" + mdp + '\'' +
-                ", active=" + active +
-                '}';
+        return "Person{" + "id="
+                + id + ", firstname='"
+                + firstname + '\'' + ", lastname='"
+                + lastname + '\'' + ", age="
+                + age + ", login='"
+                + login + '\'' + ", mdp='"
+                + mdp + '\'' + ", active="
+                + active + '}';
     }
 }
-
-

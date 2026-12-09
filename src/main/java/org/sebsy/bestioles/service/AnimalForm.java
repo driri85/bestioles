@@ -9,5 +9,4 @@ public record AnimalForm(
         @NotBlank @Size(max = 50) String name,
         @NotNull Sex sex,
         @Size(max = 50) String color,
-        @NotNull Integer especeId) {
-}
+        @NotNull Integer especeId) {}

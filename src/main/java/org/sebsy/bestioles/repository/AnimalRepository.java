@@ -1,5 +1,7 @@
 package org.sebsy.bestioles.repository;
 
+import java.util.Collection;
+import java.util.List;
 import org.sebsy.bestioles.model.Animal;
 import org.sebsy.bestioles.model.ParEspece;
 import org.sebsy.bestioles.model.Sex;
@@ -13,9 +15,6 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-
-import java.util.Collection;
-import java.util.List;
 
 @Repository
 public interface AnimalRepository extends JpaRepository<Animal, Integer> {

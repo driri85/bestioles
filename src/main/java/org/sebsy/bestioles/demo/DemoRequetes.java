@@ -21,7 +21,8 @@ public class DemoRequetes implements ApplicationRunner {
     private final PersonRepository personRepository;
     private final AnimalRepository animalRepository;
 
-    public DemoRequetes(SpeciesRepository speciesRepository, PersonRepository personRepository, AnimalRepository animalRepository) {
+    public DemoRequetes(SpeciesRepository speciesRepository, PersonRepository personRepository,
+                        AnimalRepository animalRepository) {
         this.speciesRepository = speciesRepository;
         this.personRepository = personRepository;
         this.animalRepository = animalRepository;
@@ -30,9 +31,11 @@ public class DemoRequetes implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) {
         affiche("findFirstByCommonName(Chat)", speciesRepository.findFirstByCommonName("Chat"));
-        affiche("findByLatinNameContainingIgnoreCase(LUPUS)", speciesRepository.findByLatinNameContainingIgnoreCase("LUPUS"));
+        affiche("findByLatinNameContainingIgnoreCase(LUPUS)",
+                speciesRepository.findByLatinNameContainingIgnoreCase("LUPUS"));
 
-        affiche("findByLastnameOrFirstname(Martin, Karim)", personRepository.findByLastnameOrFirstname("Martin", "Karim"));
+        affiche("findByLastnameOrFirstname(Martin, Karim)",
+                personRepository.findByLastnameOrFirstname("Martin", "Karim"));
         affiche("findByAgeGreaterThanEqual(30)", personRepository.findByAgeGreaterThanEqual(30));
         affiche("findByActiveTrue()", personRepository.findByActiveTrue().stream()
                 .map(n -> n.getFirstname() + " " + n.getLastname()).toList());
@@ -47,7 +50,8 @@ public class DemoRequetes implements ApplicationRunner {
         affiche("findByCommonNameLike(C%)", speciesRepository.findByCommonNameLike("C%"));
         affiche("findByAgeBetweenOrderByAge(25, 40)", personRepository.findByAgeBetweenOrderByAge(25, 40));
         affiche("findByNameStartingWithNative(Ca)", animalRepository.findByNameStartingWithNative("Ca"));
-        affiche("findBySexAndSpeciesCommonNameAndColorIsNotNull(M, Chien)", animalRepository.findBySexAndSpeciesCommonNameAndColorIsNotNull(Sex.M, "Chien"));
+        affiche("findBySexAndSpeciesCommonNameAndColorIsNotNull(M, Chien)",
+                animalRepository.findBySexAndSpeciesCommonNameAndColorIsNotNull(Sex.M, "Chien"));
         affiche("trouverMalesCouleurConnue(M, Chien)", animalRepository.trouverMalesCouleurConnue(Sex.M, "Chien"));
 
         affiche("findByLatinNameContainingIgnoreCase(%)", speciesRepository.findByLatinNameContainingIgnoreCase("%"));
@@ -57,7 +61,8 @@ public class DemoRequetes implements ApplicationRunner {
         affiche("findProprietairesDe(Mia)", personRepository.findProprietairesDe(mia));
         affiche("findSansProprietaire()", animalRepository.findSansProprietaire());
         affiche("aUnProprietaire(Mia)", animalRepository.aUnProprietaire(mia));
-        affiche("aUnProprietaire(Caramel)", animalRepository.aUnProprietaire(animalRepository.findById(3).orElseThrow()));
+        affiche("aUnProprietaire(Caramel)",
+                animalRepository.aUnProprietaire(animalRepository.findById(3).orElseThrow()));
         affiche("compterParEspece()", animalRepository.compterParEspece());
         affiche("findByLastname(String lastName)",personRepository.findByLastname("Martin"));
     }

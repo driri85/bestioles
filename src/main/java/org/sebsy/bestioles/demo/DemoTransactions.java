@@ -39,7 +39,7 @@ public class DemoTransactions implements ApplicationRunner {
 
     @FunctionalInterface
     private interface Operation {
-        void run() throws Exception;
+        void run() throws ControleException;
     }
 
     private void executer(String nom, Operation operation) {

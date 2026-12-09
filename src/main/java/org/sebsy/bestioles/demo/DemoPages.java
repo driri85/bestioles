@@ -10,7 +10,6 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
@@ -99,11 +98,6 @@ public class DemoPages implements ApplicationRunner {
         System.out.println("    page " + s.getNumber() + " · taille=" + s.getSize()
                 + " · lignes=" + s.getNumberOfElements() + total
                 + " · suivante=" + s.hasNext() + " · " + noms);
-        System.out.println("---------------------------------------------------------------");
-    }
-
-    private static void affiche(List<Animal> l) {
-        System.out.println("    " + l.size() + " lignes · " + l.stream().map(Animal::getName).toList());
         System.out.println("---------------------------------------------------------------");
     }
 }

@@ -8,7 +8,7 @@ concurrency: { group: "ci${{github.ref}}", cancel-in-progress: true }
 jobs:
   build:
     strategy:
-      matrix: { java: ['21','25'], runs: ["ubuntu-latest", "windows-latest"]}
+      matrix: { java: ['25','27'], runs: ["ubuntu-latest", "windows-latest"]}
       fail-fast: false
     runs-on: ${{matrix.runs}}
     steps:

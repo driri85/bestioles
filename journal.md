@@ -54,3 +54,12 @@ no matching manifest for windows(10.0.26100)/amd64 in the manifest list entries
 | `compare_is_numeric` (l. 33)           | deux versions, 1.10.0 et 1.9.0                         | `compareTo(...)`                      | le résultat est `> 0`, donc 1.10.0 est après 1.9.0 |
 | `parse_rejects_garbage` (l. 39)        | la chaîne mal formée `"1.4"`                           | `Version.parse("1.4")`, dans la lambda | une `IllegalArgumentException` est levée           |
 
+### 2
+
+| Moment  | Tests | Couverture `Version` | Couverture `App` |
+| ------- |------|----------------------|------------------|
+| étape 2 | 4    | 72%                  | 0%               |
+| étape 6 |      |                      | 0%               |
+| étape 8 |      |                      | 0%               |
+
+

@@ -29,9 +29,10 @@ jobs:
           JWT_PRIVATE_KEY: ${{ secrets.JWT_PRIVATE_KEY }}
           JWT_ISSUER: ${{ secrets.JWT_ISSUER }}
           JWT_DURATION: ${{ secrets.JWT_DURATION }}
-        run: mvn -B verify
+        # les runners Windows ne lancent pas d'images Linux comme mariadb : pas de tests d'intégration
+        run: mvn -B verify ${{ runner.os == 'Windows' && '"-DexcludedGroups=integration"' || '' }}
 
-      - if: matrix.java == '27'
+      - if: matrix.java == '27' && runner.os == 'Linux'
         uses: actions/upload-artifact@v7
         with:
           name: bestioles-jar

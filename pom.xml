@@ -218,4 +218,17 @@
         </plugins>
 	</build>
 
+    <profiles>
+        <!-- palantir-java-format ne fonctionne pas encore avec Java 27 : le format est vérifié avec Java 25 -->
+        <profile>
+            <id>sans-spotless-jdk27</id>
+            <activation>
+                <jdk>[27,)</jdk>
+            </activation>
+            <properties>
+                <spotless.check.skip>true</spotless.check.skip>
+            </properties>
+        </profile>
+    </profiles>
+
 </project>

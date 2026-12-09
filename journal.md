@@ -60,7 +60,7 @@ no matching manifest for windows(10.0.26100)/amd64 in the manifest list entries
 | ------- |-------|----------------------|------------------|
 | étape 2 | 4     | 72%                  | 0%               |
 | étape 6 | 6     | 74%                  | 0%               |
-| étape 8 |       |                      | 0%               |
+| étape 8 | 7     | 82%                  | 0%               |
 
 
 ### 3
@@ -76,5 +76,13 @@ no matching manifest for windows(10.0.26100)/amd64 in the manifest list entries
 
 ```shell
 [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
+```
+
+### 7
+
+Prediction: verify va crashé car couverture de version < 80%
+
+```shell
+[WARNING] Rule violated for class org.sebsy.cicd.Version: instructions covered ratio is 0.74, but expected minimum is 0.80
 ```
 

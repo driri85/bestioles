@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+    <!-- Entités JPA : les associations doivent rester les objets gérés par Hibernate
+         (person.getAnimals().add(...) est enregistré au commit), une copie casserait l'adoption. -->
+    <Match>
+        <Or>
+            <Class name="org.sebsy.bestioles.model.Animal"/>
+            <Class name="org.sebsy.bestioles.model.Person"/>
+        </Or>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+    <!-- Injection par constructeur : un repository Spring est partagé, il ne se copie pas. -->
+    <Match>
+        <Class name="org.sebsy.bestioles.demo.DemoTransactions"/>
+        <Field name="roles"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Class name="org.sebsy.bestioles.demo.ExperiencesTransactions"/>
+        <Field name="roleRepository"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+</FindBugsFilter>

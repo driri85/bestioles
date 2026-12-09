@@ -31,3 +31,16 @@
 Warning: No files were found with the provided path: traget/bestioles-*.jar. No artifacts will be uploaded.
 
 couleur du job: vert
+
+
+### pour aller plus loin
+
+```shell
+Stderr:
+    None
+ mariadb Pulling 
+
+no matching manifest for windows(10.0.26100)/amd64 in the manifest list entries
+
+```
+

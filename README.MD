@@ -1,0 +1,1 @@
+[![CI/CD](https://github.com/driri85/bestioles/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/driri85/bestioles/actions/workflows/ci.yml)

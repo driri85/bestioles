@@ -43,7 +43,7 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/especes/**", "/api/animaux/**").permitAll()
                         .requestMatchers("/api/animaux/**", "/api/personnes/{id}").hasRole("ADMIN")
-                        .requestMatchers("/actuator/health").permitAll()
+                        .requestMatchers("/actuator/health", "/health", "/version").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs.jwt(jwt -> jwt.jwtAuthenticationConverter(rolesDuJeton())))
                 // un navigateur n'envoie jamais un jeton Bearer de lui-même : pas de CSRF possible

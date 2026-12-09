@@ -29,3 +29,11 @@ jobs:
           JWT_ISSUER: ${{ secrets.JWT_ISSUER }}
           JWT_DURATION: ${{ secrets.JWT_DURATION }}
         run: mvn -B verify
+
+      - if: matrix.java == '27'
+        uses: actions/upload-artifact@v7
+        with:
+          name: bestioles-jar
+          path: target/bestioles-*.jar
+          if-no-files-found: error
+

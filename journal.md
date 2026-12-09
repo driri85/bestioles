@@ -57,9 +57,24 @@ no matching manifest for windows(10.0.26100)/amd64 in the manifest list entries
 ### 2
 
 | Moment  | Tests | Couverture `Version` | Couverture `App` |
-| ------- |------|----------------------|------------------|
-| étape 2 | 4    | 72%                  | 0%               |
-| étape 6 |      |                      | 0%               |
-| étape 8 |      |                      | 0%               |
+| ------- |-------|----------------------|------------------|
+| étape 2 | 4     | 72%                  | 0%               |
+| étape 6 | 6     | 74%                  | 0%               |
+| étape 8 |       |                      | 0%               |
 
+
+### 3
+
+```shell
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.13.0:testCompile (default-testCompile) on project projet-ci-cd: Compilation failure
+[ERROR] /home/adrien/Nextcloud/Adrien/SDV/M1/CI-CD/bestioles/src/test/java/org/sebsy/cicd/VersionTest.java:[34,46] cannot find symbol
+[ERROR]   symbol:   method nextMajor()
+[ERROR]   location: class org.sebsy.cicd.Version
+```
+
+### 4
+
+```shell
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
+```
 

@@ -20,9 +20,14 @@ class NotifProfilTest {
     @SpringBootTest
     @ActiveProfiles("dev")
     class EnDev {
-        @Autowired Notifier notifier;
-        @Autowired AlerteService alerte;
-        @Autowired List<Notifier> tous;
+        @Autowired
+        Notifier notifier;
+
+        @Autowired
+        AlerteService alerte;
+
+        @Autowired
+        List<Notifier> tous;
 
         @Test
         void aucunEmail() {
@@ -36,8 +41,11 @@ class NotifProfilTest {
     @Nested
     @SpringBootTest
     class HorsDev {
-        @Autowired Notifier notifier;
-        @Autowired List<Notifier> tous;
+        @Autowired
+        Notifier notifier;
+
+        @Autowired
+        List<Notifier> tous;
 
         @Test
         void inchange() {

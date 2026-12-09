@@ -31,6 +31,7 @@
         <jacoco.version>0.8.15</jacoco.version>
         <checkstyle.version>3.6.0</checkstyle.version>
         <spotbug.version>4.10.4.1</spotbug.version>
+        <spotless.version>3.10.4</spotless.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -195,7 +196,39 @@
                     </execution>
                 </executions>
             </plugin>
+            <plugin>
+                <groupId>com.diffplug.spotless</groupId>
+                <artifactId>spotless-maven-plugin</artifactId>
+                <version>${spotless.version}</version>
+                <configuration>
+                    <java>
+                        <palantirJavaFormat>
+                            <version>2.103.0</version>
+                        </palantirJavaFormat>
+                    </java>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>spotless</id>
+                        <phase>validate</phase>
+                        <goals><goal>check</goal></goals>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
 	</build>
+
+    <profiles>
+        <!-- palantir-java-format ne fonctionne pas encore avec Java 27 : le format est vérifié avec Java 25 -->
+        <profile>
+            <id>sans-spotless-jdk27</id>
+            <activation>
+                <jdk>[27,)</jdk>
+            </activation>
+            <properties>
+                <spotless.check.skip>true</spotless.check.skip>
+            </properties>
+        </profile>
+    </profiles>
 
 </project>

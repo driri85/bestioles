@@ -1,6 +1,8 @@
 package org.sebsy.bestioles.web;
 
 import jakarta.validation.Valid;
+import java.net.URI;
+import java.util.List;
 import org.sebsy.bestioles.service.AnimalDto;
 import org.sebsy.bestioles.service.AnimalForm;
 import org.sebsy.bestioles.service.AnimalService;
@@ -9,9 +11,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
-
-import java.net.URI;
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/animaux")
@@ -37,7 +36,9 @@ public class AnimalController {
     public ResponseEntity<AnimalDto> creer(@Valid @RequestBody AnimalForm form) {
         AnimalDto cree = service.creer(form);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
-                .path("/{id}").buildAndExpand(cree.id()).toUri();
+                .path("/{id}")
+                .buildAndExpand(cree.id())
+                .toUri();
         return ResponseEntity.created(location).body(cree);
     }
 

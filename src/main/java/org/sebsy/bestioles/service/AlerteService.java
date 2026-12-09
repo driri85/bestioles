@@ -1,8 +1,8 @@
 package org.sebsy.bestioles.service;
 
+import java.util.List;
 import org.sebsy.bestioles.notif.Notifier;
 import org.springframework.stereotype.Service;
-import java.util.List;
 
 @Service
 public class AlerteService {

@@ -20,13 +20,13 @@ public class PersonUserDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String login) {
-        Person p = persons.findByLogin(login)
-                .orElseThrow(() -> new UsernameNotFoundException(login));
+        Person p = persons.findByLogin(login).orElseThrow(() -> new UsernameNotFoundException(login));
         return User.withUsername(p.getLogin())
                 .password(p.getMdp())
                 .disabled(!p.isActive())
                 .authorities(p.getRoles().stream()
-                        .map(r -> new SimpleGrantedAuthority(r.getLabel())).toList())
+                        .map(r -> new SimpleGrantedAuthority(r.getLabel()))
+                        .toList())
                 .build();
     }
 }

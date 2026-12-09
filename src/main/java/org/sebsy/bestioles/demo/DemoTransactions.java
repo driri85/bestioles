@@ -25,15 +25,18 @@ public class DemoTransactions implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         compte("avant tout");
 
-        executer("deleteByLabel(ROLE_ADMIN) direct, sans transaction",
+        executer(
+                "deleteByLabel(ROLE_ADMIN) direct, sans transaction",
                 () -> System.out.println("  lignes supprimées : " + roles.deleteByLabel("ROLE_ADMIN")));
         executer("retirerEmployePuisEchouer()", experiences::retirerEmployePuisEchouer);
         executer("retirerUserPuisPlanter()", experiences::retirerUserPuisPlanter);
         executer("nettoyer()", experiences::nettoyer);
 
-        executer("recolorer(Tigré, Rayé) depuis le runner",
+        executer(
+                "recolorer(Tigré, Rayé) depuis le runner",
                 () -> System.out.println("  lignes modifiées : " + animaux.recolorer("Tigré", "Rayé")));
-        executer("rayerLesTigres() transactionnelle",
+        executer(
+                "rayerLesTigres() transactionnelle",
                 () -> System.out.println("  lignes modifiées : " + experiences.rayerLesTigres()));
     }
 

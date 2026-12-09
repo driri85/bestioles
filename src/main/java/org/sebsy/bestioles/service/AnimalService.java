@@ -1,5 +1,6 @@
 package org.sebsy.bestioles.service;
 
+import java.util.List;
 import org.sebsy.bestioles.model.Animal;
 import org.sebsy.bestioles.repository.AnimalRepository;
 import org.sebsy.bestioles.repository.SpeciesRepository;
@@ -8,8 +9,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 @Transactional(readOnly = true)
@@ -69,7 +68,6 @@ public class AnimalService {
         if (!species.existsById(form.especeId())) {
             throw new EspeceInconnueException(form.especeId());
         }
-        animal.modifier(form.name(), form.sex(), form.color(),
-                species.getReferenceById(form.especeId()));
+        animal.modifier(form.name(), form.sex(), form.color(), species.getReferenceById(form.especeId()));
     }
 }
